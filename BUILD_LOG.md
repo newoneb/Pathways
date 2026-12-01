@@ -1,0 +1,92 @@
+# Build log
+
+One row per task. **Level** is how far a task had to escalate:
+L0 = the local worker passed (including its own up to 3 fix passes) · L1 = card rewritten and re-dispatched ·
+L2 = cheaper Claude subagent · L3 = the CTO (Claude) fixed it by hand.
+
+## Step 1: Worker environment
+
+| Task | What | Status | Level | Worker passes | Notes |
+|---|---|---|---|---|---|
+| S1 | Hardware report, Ollama, model, 32k context, Aider | done: Intel i7 4-core, 32 GB; qwen3.6:35b, 32k ctx verified; Aider 0.86.2 | — | — | CPU only, ~4 tok/s |
+| S2 | dispatch.sh, runner.sh, cto.sh | tested in Claude's sandbox with a stub worker | — | — | |
+| T000 | slugify() toy task: pipeline proof | PASS | L0 | 1 | 438s, thinking off |
+
+## Phase 1: Foundation
+
+All test contracts were checked against throwaway reference implementations in Claude's sandbox before dispatch (55/55 pass, tsc clean).
+
+| Task | What | Status | Level | Worker passes | Notes |
+|---|---|---|---|---|---|
+| — | Next.js/Drizzle/PGlite scaffold, configs, test harness | CTO-written | — | — | config, not app code |
+| T101 | lib/privacy.ts part 1 | PASS, reviewed | L0 | 1 | 863s. CTO review: added NaN guard + test |
+| T102 | lib/privacy.ts complementary suppression | PASS, reviewed | L0 | 1 | 1017s. Correct, iterates to a fixed point |
+| T104 | lib/verify.ts | PASS | L3 | — | worker still on it after 77 min; CTO wrote it at Eli's request (D-013) |
+| T105 | db/schema.ts part 1 | PASS | L3 | — | CTO-written at Eli's request (D-013) |
+| T106 | db/schema.ts part 2 | PASS | L3 | — | CTO-written at Eli's request (D-013) |
+| T107 | lib/auth.ts | PASS | L3 | — | CTO-written at Eli's request (D-013) |
+
+## Phase 2: Taxonomy & ingestion (CTO-built, D-025)
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P2.1 | Schema additions + migration `0000` (pg_trgm) | PASS | L3 | D-019 |
+| P2.2 | Taxonomy seed: 219 orgs (groups from 7 templates), 51 roles with SOC codes, 14 tracks, 23 metros | PASS | L3 | `db/seed/taxonomy.json` |
+| P2.3 | School import from College Scorecard (OPEID, tier from admission rate) | PASS (unit-level) | L3 | run once with the downloaded CSV |
+| P2.4 | PSEO + J2J ingestion (parsers unit-tested; network in scripts) | PASS (unit-level) | L3 | needs a free Census API key; D-024 |
+| P2.5 | Admin data inspection | moved to Phase 7 (admin page) | — | |
+
+## Phase 3: Submission flow (F1), normalization, synthetic data (CTO-built, D-025)
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P3.1 | `lib/submit.ts`: validation, anomaly flags, one-transaction save, per-submission magic link | PASS | L3 | `tests/integration/submit.test.ts`; D-014, D-022 |
+| P3.2 | `lib/normalize.ts` + `lib/llm.ts`: pg_trgm match, optional LLM suggestion, review queue | PASS | L3 | LLM is any OpenAI-compatible endpoint; D-026 |
+| P3.3 | Email (Resend over HTTP, dev logs the link), sessions, unlock cookie, rate limits | PASS | L3 | D-027, D-028 |
+| P3.4 | `/submit` 5-step form, `/login`, `/account` (one-click delete), auth API routes | PASS | L3 | e2e: submit in under 3 minutes |
+| P3.5 | 300 deterministic synthetic profiles (`is_synthetic`, never shown in production) | PASS | L3 | D-020 |
+
+## Phase 4: Aggregates job + F2 exits pages
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P4.1 | `lib/recompute.ts`: transitions, paths, node stats, track outcomes, schools; one transaction | PASS, reviewed | L3 | `tests/integration/recompute.test.ts` |
+| P4.2 | `lib/privacy.ts` safe distributions (k=5 distinct verified, complementary suppression, bands, 5% shares) | PASS, reviewed | L3 | critical module |
+| P4.3 | `lib/scoring.ts`: shrinkage α=10, Beta 80% intervals, entropy optionality | PASS, reviewed | L3 | critical module |
+| P4.4 | `/exits/[org]`, `/exits/[org]/[group]`: Sankey (static SVG), distribution, Census panel, give-to-get | PASS | L3 | small orgs roll up to type (<15 verified) |
+
+## Phase 5: F3 Plan B + F4 reverse paths + sitemap
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P5.1 | `/plan-b`, `/plan-b/[track]` with tier and GPA filters | PASS | L3 | page only above k |
+| P5.2 | `lib/paths.ts` + `/how-to-become/[target]`: observed full paths first, Markov tie-break | PASS, reviewed | L3 | C4; critical module |
+| P5.3 | `sitemap.ts`, `robots.ts`, search page + API | PASS | L3 | only pages with publishable data are listed |
+
+## Phase 6: F5 matching + F6 share cards
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P6.1 | `lib/match.ts`: §17.1 similarity, K=50, n_eff, priors | PASS, reviewed | L3 | critical module; D-021 |
+| P6.2 | `/match`, `/share`, `/api/og` (next/og PNG), HMAC-signed share tokens | PASS | L3 | no identifying fields in a share |
+
+## Phase 7: F7 school dashboards + F8 admin
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P7.1 | `/schools/[school]`: outcomes, tracks, leaderboard (verified counts only) | PASS | L3 | |
+| P7.2 | `/admin`: review queue, flags, taxonomy adds, anonymous daily counters, recompute now | PASS | L3 | every action re-checks admin |
+
+## Phase 8: Hardening
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| P8.1 | Playwright e2e: search → exits → wall; submit → verify → unlock; submit ×5 → recompute → page; share card; verify banner | PASS 5/5 | L3 | also passes against real Postgres 16 (D-031) |
+| P8.2 | e2e bug: each route bundle opened its own PGlite on one folder (stale reads after recompute) | FIXED | L3 | one connection per process on `globalThis`; regression test `tests/lib/db.test.ts`; D-029 |
+| P8.3 | Rate limits (submit 5/h per IP; sign-in 10/h per IP, 3/h per email), security headers | PASS | L3 | D-028 |
+| P8.4 | Mobile performance | PASS (proxy) | L3 | Lighthouse couldn't be installed here; lab metrics under Lighthouse's mobile throttling are all in the "good" range on 6 key pages (D-032) |
+| P8.5 | Netlify: `netlify.toml`, hourly scheduled recompute, lean function bundle, e2e switches ignored on Netlify | PASS | L3 | simulated Netlify build passes with no database; D-030 |
+| P8.6 | README (one-command local run, deploy, env vars, LLM swap), `.env.example`, first-run local seeding | DONE | L3 | D-033 |
+
+**Status at end of Phase 8:** 126 Vitest tests and 5 Playwright tests pass; `tsc` clean; `next build` OK
+(27 routes). All 66 sitemap pages render without errors against Postgres. Not deployed: waiting for Eli.

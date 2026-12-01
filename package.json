@@ -1,0 +1,49 @@
+{
+  "name": "exits",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx scripts/dev-prepare.ts && next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:seed:synthetic": "tsx scripts/seed.ts --synthetic",
+    "recompute": "tsx scripts/recompute.ts",
+    "import:schools": "tsx scripts/import-schools.ts",
+    "ingest:pseo": "tsx scripts/ingest-pseo.ts",
+    "ingest:j2j": "tsx scripts/ingest-j2j.ts",
+    "make-admin": "tsx scripts/make-admin.ts",
+    "e2e:prepare": "tsx scripts/e2e-prepare.ts",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "d3-sankey": "^0.12.3",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/d3-sankey": "^0.12.5",
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
