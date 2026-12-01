@@ -1,0 +1,26 @@
+{
+  "_note": "Dev/test fixtures only. OPEIDs are left null on purpose; production schools come from scripts/import-schools.ts (College Scorecard). tier = selectivity bucket for similarity, never shown as a ranking.",
+  "schools": [
+    ["University of Chicago", "IL", 1],
+    ["Harvard University", "MA", 1],
+    ["Princeton University", "NJ", 1],
+    ["Stanford University", "CA", 1],
+    ["University of Pennsylvania", "PA", 1],
+    ["Columbia University", "NY", 1],
+    ["Yale University", "CT", 1],
+    ["Massachusetts Institute of Technology", "MA", 1],
+    ["Duke University", "NC", 1],
+    ["Northwestern University", "IL", 1],
+    ["Cornell University", "NY", 1],
+    ["Georgetown University", "DC", 2],
+    ["University of Michigan", "MI", 2],
+    ["New York University", "NY", 2],
+    ["University of California, Berkeley", "CA", 2],
+    ["University of Virginia", "VA", 2],
+    ["University of Texas at Austin", "TX", 2],
+    ["Boston College", "MA", 2],
+    ["Indiana University Bloomington", "IN", 3],
+    ["Ohio State University", "OH", 3],
+    ["Pennsylvania State University", "PA", 3]
+  ]
+}
