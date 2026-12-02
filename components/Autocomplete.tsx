@@ -31,21 +31,59 @@ export function Autocomplete({
   const [hits, setHits] = useState<Hit[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [loading, setLoading] = useState(false);
   const listId = useId();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inflight = useRef<AbortController | null>(null);
+  const latest = useRef("");
+  const cache = useRef(new Map<string, Hit[]>());
 
-  useEffect(() => () => (timer.current ? clearTimeout(timer.current) : undefined), []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      inflight.current?.abort();
+    },
+    [],
+  );
 
+  const show = (all: Hit[]) => {
+    setHits(filterSub ? all.filter((h) => h.sub === filterSub) : all);
+    setActive(0);
+  };
+
+  // Only the answer to what's in the box right now may be shown: older requests are cancelled,
+  // and a late answer to an older query is ignored. Answers are remembered for backspacing.
   function query(text: string) {
     if (timer.current) clearTimeout(timer.current);
+    const q = (filterSub ? `${filterSub} ${text}` : text).trim();
+    latest.current = q;
+    if (q.length < 2) {
+      inflight.current?.abort();
+      setLoading(false);
+      return setHits([]);
+    }
+    const cached = cache.current.get(q);
+    if (cached) {
+      inflight.current?.abort();
+      setLoading(false);
+      return show(cached);
+    }
+    setLoading(true);
     timer.current = setTimeout(async () => {
-      const q = filterSub ? `${filterSub} ${text}` : text;
-      if (q.trim().length < 2) return setHits([]);
-      const res = await fetch(`/api/search?kinds=${kinds}&q=${encodeURIComponent(q)}`);
-      const data = (await res.json()) as { hits: Hit[] };
-      setHits(filterSub ? data.hits.filter((h) => h.sub === filterSub) : data.hits);
-      setActive(0);
-    }, 150);
+      inflight.current?.abort();
+      const controller = new AbortController();
+      inflight.current = controller;
+      try {
+        const res = await fetch(`/api/search?kinds=${kinds}&q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        const data = (await res.json()) as { hits: Hit[] };
+        cache.current.set(q, data.hits);
+        if (latest.current === q) show(data.hits);
+      } catch {
+        // aborted or offline: the newer request (or the next keystroke) takes over
+      } finally {
+        if (latest.current === q) setLoading(false);
+      }
+    }, 120);
   }
 
   const pick = (h: Hit) => {
@@ -106,6 +144,11 @@ export function Autocomplete({
           </ul>
         ) : null}
       </div>
+      {loading && open ? (
+        <span className="note mt-1 block" aria-live="polite">
+          Searching…
+        </span>
+      ) : null}
       {allowFreeText && value.label && value.id === null ? <span className="note mt-1 block">Not in the list yet. We&apos;ll match it for you.</span> : null}
     </label>
   );

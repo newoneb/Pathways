@@ -125,3 +125,19 @@ test("the verification link marks the submission verified", async ({ page, reque
   await expect(page.getByTestId("verified-banner")).toBeVisible();
   await expect(page.getByText("1 (1 verified)")).toBeVisible();
 });
+
+test("typing fast never shows results for an older, shorter query", async ({ page }) => {
+  // The first keystrokes hit a cold server: their answers ("Uni…" schools) arrive after the full name's.
+  const full = "University of Chicago";
+  await page.route(/\/api\/search\?/, async (route) => {
+    const q = new URL(route.request().url()).searchParams.get("q") ?? "";
+    if (q === "Uni") await new Promise((r) => setTimeout(r, 6000));
+    await route.continue();
+  });
+  await page.goto("/submit");
+  const school = page.getByRole("combobox", { name: "School" });
+  await school.pressSequentially(full, { delay: 200 }); // slower than the debounce, like real typing
+  await expect(page.getByRole("option").first()).toHaveText(/University of Chicago/);
+  await page.waitForTimeout(3500); // the stale "Uni" answer lands now and must be ignored
+  await expect(page.getByRole("option").first()).toHaveText(/University of Chicago/);
+});
