@@ -20,6 +20,11 @@ export async function GET(req: Request) {
         <div style={{ marginTop: "auto", fontSize: 26, color: "#4a4f57" }}>Verified career paths. Every figure covers five people or more.</div>
       </div>
     ),
-    { width: 1200, height: 630 },
+    {
+      width: 1200,
+      height: 630,
+      // Each share link (?d=…) is a different image: never let Netlify's shared cache key it by path.
+      headers: { "cache-control": "public, max-age=86400", "netlify-cdn-cache-control": "no-store", "netlify-vary": "query" },
+    },
   );
 }
