@@ -6,6 +6,7 @@
 import { rmSync } from "node:fs";
 import { getDb } from "../lib/db";
 import { recompute } from "../lib/recompute";
+import { seedCuratedFirms, seedWorldUniversities } from "../lib/refdata";
 import { seedDevSchools, seedTaxonomy } from "../lib/seed";
 import { seedSynthetic } from "../lib/synthetic";
 
@@ -31,7 +32,9 @@ async function main() {
   }
   const db = await getDb();
   await seedTaxonomy(db);
+  await seedCuratedFirms(db);
   await seedDevSchools(db);
+  await seedWorldUniversities(db);
   await seedSynthetic(db);
   console.log("e2e data ready:", await recompute(db, { includeSynthetic: true }));
 }

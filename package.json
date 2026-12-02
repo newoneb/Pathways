@@ -12,6 +12,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:synthetic": "tsx scripts/seed.ts --synthetic",
+    "db:import": "tsx scripts/import-reference.ts",
     "recompute": "tsx scripts/recompute.ts",
     "import:schools": "tsx scripts/import-schools.ts",
     "ingest:pseo": "tsx scripts/ingest-pseo.ts",

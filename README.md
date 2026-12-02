@@ -9,8 +9,9 @@ verified, anonymized paths, and shown only as aggregates of 5 or more people.
 - **/match**: people with your profile (school tier, major, GPA band, interests) and where they ended up
 - **/schools/[school]**, **/search**, **/submit** (give-to-get), **/account** (delete everything), **/admin**
 
-The spec is `EXITS_SPEC.md`, the design is `ARCHITECTURE.md`, decisions are in `DECISIONS.md`, and the
-build history is in `BUILD_LOG.md`.
+The spec is `EXITS_SPEC.md`, the architecture is `ARCHITECTURE.md`, the visual system is `DESIGN.md`
+(with product context in `PRODUCT.md`), decisions are in `DECISIONS.md`, and the build history is in
+`BUILD_LOG.md`.
 
 ## Run it locally (one command)
 
@@ -22,7 +23,8 @@ npm install && npm run dev
 
 Open http://localhost:3000. No database server or keys are needed: the app uses PGlite, an in-process
 Postgres stored in `.data/pglite`. The first `npm run dev` creates it and loads the taxonomy, 21 sample
-schools and 300 **synthetic** profiles so every page has data. Synthetic profiles are never shown in
+schools, the curated firm list, 10,000+ world universities and 300 **synthetic** profiles so every page
+has data. Synthetic profiles are never shown in
 production. Verification emails are printed to the terminal in dev (`[email:dev] …`); click the link there.
 
 To start over: `rm -rf .data/pglite && npm run dev`.
@@ -63,12 +65,14 @@ Nothing below has been run yet; it needs your accounts.
 
    Optional: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (name normalization, below), `CENSUS_API_KEY`
    (Census ingestion), `DB_POOL_MAX` (default 3). `.env.example` documents each one.
-4. **Deploy.** A production deploy runs `npm run db:migrate && npm run db:seed && npm run build`:
-   migrations and the curated taxonomy are applied first (both idempotent). Deploy previews only build;
-   give them their own `DATABASE_URL` if a preview changes the schema.
-5. **Schools.** Download `Most-Recent-Cohorts-Institution.csv` from
-   https://collegescorecard.ed.gov/data/ and run once from your machine:
-   `DATABASE_URL=… npm run import:schools -- path/to/Most-Recent-Cohorts-Institution.csv`
+4. **Deploy.** A production deploy runs
+   `npm run db:migrate && npm run db:seed && npm run db:import && npm run build`: migrations, the
+   curated taxonomy and firms, the world universities list, then the official U.S. lists (below).
+   Everything is idempotent. Deploy previews only build; give them their own `DATABASE_URL` if a
+   preview changes the schema.
+5. **Check the import.** The first production deploy log shows lines like
+   `[import] sec: 6512 rows added or updated`. A failed source prints `failed, continuing without it`
+   and is retried on the next deploy; nothing else is affected.
 6. **Census context (optional).** With a free key from https://api.census.gov/data/key_signup.html:
    `DATABASE_URL=… CENSUS_API_KEY=… npm run ingest:pseo`, and for Job-to-Job flows
    `DATABASE_URL=… npm run ingest:j2j -- path/to/j2jod_file.csv.gz` (download from https://lehd.ces.census.gov/data/).
@@ -85,6 +89,25 @@ curl -X POST -H "x-recompute-token: $RECOMPUTE_TOKEN" https://your-domain/api/re
 
 or press *Recompute now* on `/admin`, or run `DATABASE_URL=… npm run recompute` from your machine.
 Account deletion recomputes immediately, so a deleted path leaves the public numbers right away.
+
+## What's in the directory
+
+Search, autocomplete and the submission form recognize firms and schools from four sources. None of
+them adds exit data: "where people went" only ever comes from verified submissions.
+
+| Source | What | How it loads |
+|---|---|---|
+| `db/seed/taxonomy.json` + `db/seed/firms.json` | ~1,200 hand-picked firms (banks, PE, hedge funds, VC, consulting, law, major employers), typed and aliased | every deploy (`db:seed`) |
+| `db/seed/universities.json` | 10,255 universities in 200 countries, from Hipo's MIT-licensed list | every deploy (`db:seed`) |
+| SEC EDGAR | listed U.S. companies (NYSE, Nasdaq, Cboe) with industry from their SIC code; funds and SPACs skipped | deploy, monthly (`db:import`) |
+| FDIC BankFind | every active FDIC-insured bank | deploy, monthly |
+| NCES IPEDS | every active degree-granting U.S. college, with its federal OPEID and a selectivity tier from its admission rate | deploy, monthly |
+
+Hand-picked entries always win: a list entry with the same name (or a known alias) only fills in its
+ticker, location or website. Refresh by hand with `DATABASE_URL=… npm run db:import -- --force`
+(optionally `--only=sec|fdic|ipeds`). SEC asks automated clients for a contact; set
+`DATA_CONTACT_EMAIL`, or it uses your `EMAIL_FROM` address. The College Scorecard importer
+(`npm run import:schools`) remains as a manual alternative to IPEDS.
 
 ## Swapping the LLM
 

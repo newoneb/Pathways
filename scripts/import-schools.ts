@@ -1,4 +1,5 @@
-// Imports U.S. schools with their federal OPEIDs from the College Scorecard institution file
+// Manual alternative to the automatic IPEDS import (npm run db:import): U.S. schools with their
+// federal OPEIDs from the College Scorecard institution file
 // (spec §15: "Schools come from the federal school list with OPEIDs").
 //   1. Download "Most-Recent-Cohorts-Institution.csv" from https://collegescorecard.ed.gov/data/
 //   2. npm run import:schools -- path/to/Most-Recent-Cohorts-Institution.csv
@@ -10,15 +11,10 @@ import { eq } from "drizzle-orm";
 import * as t from "../db/schema";
 import { parseCsvLine } from "../lib/census";
 import { getDb } from "../lib/db";
+import { tierFromAdmissionRate } from "../lib/official";
 import { slugify } from "../lib/slug";
 
-export function tierFromAdmissionRate(rate: number | null): number {
-  if (rate === null || !Number.isFinite(rate)) return 4;
-  if (rate < 0.1) return 1;
-  if (rate < 0.25) return 2;
-  if (rate < 0.5) return 3;
-  return 4;
-}
+export { tierFromAdmissionRate };
 
 async function main() {
   const file = process.argv[2];

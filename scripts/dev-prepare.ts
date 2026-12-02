@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 import { getDb, rowsOf } from "../lib/db";
 import { recompute } from "../lib/recompute";
+import { seedCuratedFirms, seedWorldUniversities } from "../lib/refdata";
 import { seedDevSchools, seedTaxonomy } from "../lib/seed";
 import { seedSynthetic } from "../lib/synthetic";
 
@@ -13,7 +14,9 @@ async function main() {
   if (n > 0) return;
   console.log("First run: setting up a local database with sample data (a few seconds)…");
   await seedTaxonomy(db);
+  await seedCuratedFirms(db);
   await seedDevSchools(db);
+  await seedWorldUniversities(db);
   await seedSynthetic(db);
   await recompute(db, { includeSynthetic: true });
   console.log("Local database ready (.data/pglite). Sample profiles are synthetic and never shown in production.");
