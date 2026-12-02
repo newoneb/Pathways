@@ -96,3 +96,14 @@ export const TIER_LABELS: Record<number, string> = {
 export function titleCase(s: string): string {
   return s.replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(And|Of|The|For|In|At)\b/g, (m) => m.toLowerCase()).replace(/\b(Ib|Pe|Vc|Mba|Md|Jd|Phd|Ma|Fp&a|Tas)\b/gi, (m) => m.toUpperCase());
 }
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+/** "DE" → "Germany". Falls back to the code for anything Intl doesn't know. */
+export function countryName(code: string | null | undefined): string {
+  if (!code) return "";
+  try {
+    return regionNames.of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}

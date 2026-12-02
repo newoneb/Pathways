@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Distribution } from "@/components/Distribution";
+import { PageHead } from "@/components/ExitsView";
 import { getDb } from "@/lib/db";
 import { countEvent } from "@/lib/events";
 import { getPlanB } from "@/lib/queries";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = view.track.name;
   return {
     title: `Didn't get ${name}? Where people with your profile went next`,
-    description: `Real Plan B paths of people who recruited for ${name} and got no offer: where they went next, filterable by school tier and GPA band.`,
+    description: `Plan B paths of people who recruited for ${name} and got no offer: where they went next, filterable by school tier and GPA band.`,
     alternates: { canonical: `/plan-b/${view.track.slug}` },
   };
 }
@@ -31,53 +32,69 @@ export default async function PlanBPage({ params, searchParams }: Props) {
   if (view.status === "not_found") notFound();
   const full = await hasFullAccess();
   if (!full) await countEvent(db, "wall_view");
+  const filtered = view.tier !== null || Boolean(view.gpa);
   return (
     <article>
-      <p className="text-sm uppercase tracking-wide text-muted">Plan B</p>
-      <h1 className="mt-1 text-3xl font-semibold sm:text-4xl">Didn&apos;t get {view.track.name}? Here&apos;s where people went next.</h1>
+      <PageHead title={`Didn't get ${view.track.name}? Here's where people went next.`} dateline={["Plan B", "People who recruited, got no offer, and moved on"]} />
 
-      <form method="get" className="mt-5 flex flex-wrap items-end gap-3 text-sm">
-        <label>
-          <span className="block text-muted">School tier</span>
-          <select name="tier" defaultValue={view.tier ?? ""} className="mt-1 rounded-md border border-rule bg-card px-2 py-1.5">
+      <form method="get" className="mt-8 flex flex-wrap items-end gap-3 border-y border-rule py-4">
+        <label className="min-w-44 flex-1 sm:flex-none">
+          <span className="label">School tier</span>
+          <select name="tier" defaultValue={view.tier ?? ""} className="field">
             <option value="">All schools</option>
             {[1, 2, 3, 4].map((t) => (
-              <option key={t} value={t}>{TIER_LABELS[t]}</option>
+              <option key={t} value={t}>
+                {TIER_LABELS[t]}
+              </option>
             ))}
           </select>
         </label>
-        <label>
-          <span className="block text-muted">GPA band</span>
-          <select name="gpa" defaultValue={view.gpa ?? ""} className="mt-1 rounded-md border border-rule bg-card px-2 py-1.5">
+        <label className="min-w-44 flex-1 sm:flex-none">
+          <span className="label">GPA band</span>
+          <select name="gpa" defaultValue={view.gpa ?? ""} className="field">
             <option value="">All GPAs</option>
             {GPA_BANDS.map((g) => (
-              <option key={g} value={g}>{GPA_LABELS[g]}</option>
+              <option key={g} value={g}>
+                {GPA_LABELS[g]}
+              </option>
             ))}
           </select>
         </label>
-        <button className="rounded-md bg-ink px-3 py-1.5 font-medium text-white">Filter</button>
-        {view.tier !== null || view.gpa ? <Link href={`/plan-b/${view.track.slug}`} className="text-muted underline">Clear</Link> : null}
+        <button className="btn">Filter</button>
+        {filtered ? (
+          <Link href={`/plan-b/${view.track.slug}`} className="btn-quiet text-ink-2">
+            Clear filters
+          </Link>
+        ) : null}
       </form>
 
-      <section className="mt-8">
-        <h2 className="text-2xl font-semibold">Where people with no offer went next</h2>
-        <div className="mt-3">
-          <Distribution dist={view.noOffer} limit={full ? undefined : 3} tone="warm" />
+      <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-12">
+          <section>
+            <h2 className="section-head">Where people with no offer went next</h2>
+            <div className="mt-4">
+              <Distribution dist={view.noOffer} limit={full ? undefined : 3} caption={`Next roles after no offer in ${view.track.name}`} />
+            </div>
+          </section>
+          <section>
+            <h2 className="section-head">How recruiting for {view.track.name} went</h2>
+            <div className="mt-4">
+              <Distribution dist={view.outcomes} caption={`Recruiting outcomes for ${view.track.name}`} />
+            </div>
+          </section>
         </div>
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-xl font-semibold">How recruiting for {view.track.name} went</h2>
-        <div className="mt-3">
-          <Distribution dist={view.outcomes} />
-        </div>
-      </section>
-
-      <p className="mt-10 text-sm">
-        <Link href={`/how-to-become/${view.track.slug}`} className="font-medium text-accent underline">
-          See every route people took into {view.track.name} →
-        </Link>
-      </p>
+        <aside className="space-y-4">
+          <h3 className="border-t-2 border-ink pt-3 text-base">Also on Exits</h3>
+          <p>
+            <Link href={`/how-to-become/${view.track.slug}`} className="font-semibold text-accent-ink underline">
+              Every route people took into {view.track.name}
+            </Link>
+          </p>
+          <p className="note">
+            School tiers group schools by admission rate so that similar students are compared. They are never shown as a ranking.
+          </p>
+        </aside>
+      </div>
     </article>
   );
 }

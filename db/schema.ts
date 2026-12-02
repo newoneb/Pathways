@@ -2,7 +2,7 @@
 // TS names are camelCase; SQL names are snake_case. Every enum and table is exported because
 // the test harness builds a fresh database from this module's exports.
 import { sql } from "drizzle-orm";
-import { boolean, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const emptyTextArray = sql`'{}'::text[]`;
@@ -16,23 +16,45 @@ export const stageReached = pgEnum("stage_reached", ["applied", "interviewed", "
 export const attemptOutcome = pgEnum("attempt_outcome", ["offer_accepted", "offer_declined", "no_offer", "withdrew"]);
 
 // ---------- Taxonomy (curated, seeded) ----------
-export const schools = pgTable("schools", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  opeid: text("opeid").unique(), // federal school id, joins Census PSEO
-  state: text("state"),
-  tierCluster: integer("tier_cluster"), // similarity bucket, never shown as a ranking
-});
+export const schools = pgTable(
+  "schools",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    opeid: text("opeid").unique(), // federal school id, joins Census PSEO
+    unitid: text("unitid").unique(), // IPEDS institution id (U.S. schools)
+    country: text("country").notNull().default("US"), // ISO 3166-1 alpha-2
+    state: text("state"),
+    city: text("city"),
+    website: text("website"),
+    domains: text("domains").array().notNull().default(emptyTextArray), // web domains, for matching across sources
+    source: text("source").notNull().default("curated"), // curated | world-universities | ipeds
+    tierCluster: integer("tier_cluster"), // similarity bucket, never shown as a ranking
+  },
+  (t) => [index("schools_name_trgm").using("gin", t.name.op("gin_trgm_ops"))],
+);
 
-export const orgs = pgTable("orgs", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-  slug: text("slug").notNull().unique(),
-  aliases: text("aliases").array().notNull().default(emptyTextArray),
-  type: orgType("type").notNull(),
-  naics2: text("naics2"),
-});
+export const orgs = pgTable(
+  "orgs",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull().unique(),
+    slug: text("slug").notNull().unique(),
+    aliases: text("aliases").array().notNull().default(emptyTextArray),
+    type: orgType("type").notNull(),
+    naics2: text("naics2"),
+    // Where the entry came from: curated (hand-picked, ranked first) or an official list (sec, fdic).
+    source: text("source").notNull().default("curated"),
+    externalId: text("external_id").unique(), // e.g. sec:320193, fdic:628
+    ticker: text("ticker"),
+    country: text("country"),
+    state: text("state"),
+    city: text("city"),
+    website: text("website"),
+  },
+  (t) => [index("orgs_name_trgm").using("gin", t.name.op("gin_trgm_ops"))],
+);
 
 export const orgGroups = pgTable(
   "org_groups",
@@ -275,6 +297,16 @@ export const schoolTrackAgg = pgTable(
   },
   (t) => [primaryKey({ columns: [t.schoolId, t.trackId] })],
 );
+
+// Bulk reference data loads (world universities, SEC, FDIC, IPEDS): one row per source.
+export const dataImports = pgTable("data_imports", {
+  source: text("source").primaryKey(),
+  version: text("version").notNull(),
+  rows: integer("rows").notNull().default(0),
+  status: text("status").notNull(), // ok | failed | skipped
+  message: text("message"),
+  importedAt: ts("imported_at").notNull().defaultNow(),
+});
 
 export const recomputeRuns = pgTable("recompute_runs", {
   id: serial("id").primaryKey(),

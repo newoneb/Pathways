@@ -1,0 +1,6351 @@
+{
+"_format": "[name, type, naics2, aliases[]]",
+"_source": "Curated for Exits from general knowledge; well-known firms only (see LICENSES.md)",
+"firms": [
+[
+"Société Générale",
+"bank",
+"52",
+[
+"SocGen",
+"Societe Generale"
+]
+],
+[
+"Crédit Agricole CIB",
+"bank",
+"52",
+[
+"Credit Agricole"
+]
+],
+[
+"Natixis",
+"bank",
+"52",
+[]
+],
+[
+"ING",
+"bank",
+"52",
+[
+"ING Group"
+]
+],
+[
+"Santander",
+"bank",
+"52",
+[
+"Banco Santander"
+]
+],
+[
+"BBVA",
+"bank",
+"52",
+[]
+],
+[
+"Commerzbank",
+"bank",
+"52",
+[]
+],
+[
+"UniCredit",
+"bank",
+"52",
+[]
+],
+[
+"Intesa Sanpaolo",
+"bank",
+"52",
+[]
+],
+[
+"Standard Chartered",
+"bank",
+"52",
+[
+"StanChart"
+]
+],
+[
+"Macquarie Group",
+"bank",
+"52",
+[
+"Macquarie",
+"Macquarie Capital"
+]
+],
+[
+"SMBC",
+"bank",
+"52",
+[
+"Sumitomo Mitsui Banking Corporation",
+"SMBC Nikko"
+]
+],
+[
+"Scotiabank",
+"bank",
+"52",
+[
+"Bank of Nova Scotia"
+]
+],
+[
+"CIBC Capital Markets",
+"bank",
+"52",
+[
+"CIBC"
+]
+],
+[
+"National Bank Financial",
+"bank",
+"52",
+[
+"National Bank of Canada"
+]
+],
+[
+"Desjardins",
+"bank",
+"52",
+[]
+],
+[
+"Lloyds Banking Group",
+"bank",
+"52",
+[
+"Lloyds"
+]
+],
+[
+"NatWest",
+"bank",
+"52",
+[]
+],
+[
+"DBS Bank",
+"bank",
+"52",
+[
+"DBS"
+]
+],
+[
+"CICC",
+"bank",
+"52",
+[
+"China International Capital Corporation"
+]
+],
+[
+"BTG Pactual",
+"bank",
+"52",
+[]
+],
+[
+"Itaú BBA",
+"bank",
+"52",
+[
+"Itau"
+]
+],
+[
+"Cantor Fitzgerald",
+"bank",
+"52",
+[]
+],
+[
+"B. Riley Securities",
+"bank",
+"52",
+[
+"B. Riley"
+]
+],
+[
+"Oppenheimer & Co.",
+"bank",
+"52",
+[
+"Oppenheimer"
+]
+],
+[
+"Needham & Company",
+"bank",
+"52",
+[
+"Needham"
+]
+],
+[
+"Canaccord Genuity",
+"bank",
+"52",
+[]
+],
+[
+"Roth Capital Partners",
+"bank",
+"52",
+[
+"Roth"
+]
+],
+[
+"Craig-Hallum",
+"bank",
+"52",
+[]
+],
+[
+"Janney Montgomery Scott",
+"bank",
+"52",
+[]
+],
+[
+"D.A. Davidson",
+"bank",
+"52",
+[
+"DA Davidson"
+]
+],
+[
+"Stephens Inc.",
+"bank",
+"52",
+[
+"Stephens"
+]
+],
+[
+"Citizens JMP",
+"bank",
+"52",
+[
+"JMP Securities"
+]
+],
+[
+"Mesirow",
+"bank",
+"52",
+[]
+],
+[
+"Capital One",
+"bank",
+"52",
+[
+"Capital One Securities"
+]
+],
+[
+"PNC Financial Services",
+"bank",
+"52",
+[
+"PNC",
+"PNC Capital Markets"
+]
+],
+[
+"U.S. Bancorp",
+"bank",
+"52",
+[
+"U.S. Bank",
+"US Bank"
+]
+],
+[
+"Citizens Financial Group",
+"bank",
+"52",
+[
+"Citizens Bank"
+]
+],
+[
+"Fifth Third Bank",
+"bank",
+"52",
+[
+"Fifth Third"
+]
+],
+[
+"Huntington Bancshares",
+"bank",
+"52",
+[
+"Huntington Bank",
+"Huntington National Bank"
+]
+],
+[
+"M&T Bank",
+"bank",
+"52",
+[]
+],
+[
+"Regions Financial",
+"bank",
+"52",
+[
+"Regions Bank"
+]
+],
+[
+"First Citizens BancShares",
+"bank",
+"52",
+[
+"First Citizens Bank"
+]
+],
+[
+"American Express",
+"bank",
+"52",
+[
+"Amex"
+]
+],
+[
+"Discover Financial",
+"bank",
+"52",
+[
+"Discover"
+]
+],
+[
+"Ally Financial",
+"bank",
+"52",
+[
+"Ally"
+]
+],
+[
+"Synchrony Financial",
+"bank",
+"52",
+[
+"Synchrony"
+]
+],
+[
+"Charles Schwab",
+"bank",
+"52",
+[
+"Schwab"
+]
+],
+[
+"Northern Trust",
+"bank",
+"52",
+[]
+],
+[
+"State Street",
+"bank",
+"52",
+[]
+],
+[
+"BNY",
+"bank",
+"52",
+[
+"BNY Mellon",
+"Bank of New York Mellon"
+]
+],
+[
+"Silicon Valley Bank",
+"bank",
+"52",
+[
+"SVB"
+]
+],
+[
+"First Republic Bank",
+"bank",
+"52",
+[
+"First Republic"
+]
+],
+[
+"Comerica",
+"bank",
+"52",
+[]
+],
+[
+"Zions Bancorporation",
+"bank",
+"52",
+[
+"Zions Bank"
+]
+],
+[
+"Webster Bank",
+"bank",
+"52",
+[]
+],
+[
+"East West Bank",
+"bank",
+"52",
+[]
+],
+[
+"Brown Brothers Harriman",
+"bank",
+"52",
+[
+"BBH"
+]
+],
+[
+"Edward Jones",
+"bank",
+"52",
+[]
+],
+[
+"LPL Financial",
+"bank",
+"52",
+[
+"LPL"
+]
+],
+[
+"Ameriprise Financial",
+"bank",
+"52",
+[
+"Ameriprise"
+]
+],
+[
+"Arma Partners",
+"bank",
+"52",
+[]
+],
+[
+"Robey Warshaw",
+"bank",
+"52",
+[]
+],
+[
+"Zaoui & Co.",
+"bank",
+"52",
+[
+"Zaoui"
+]
+],
+[
+"The Raine Group",
+"bank",
+"52",
+[
+"Raine"
+]
+],
+[
+"Union Square Advisors",
+"bank",
+"52",
+[]
+],
+[
+"Code Advisors",
+"bank",
+"52",
+[]
+],
+[
+"M. Klein and Company",
+"bank",
+"52",
+[
+"M. Klein"
+]
+],
+[
+"Gordon Dyal & Co.",
+"bank",
+"52",
+[
+"Dyal"
+]
+],
+[
+"Kroll",
+"consulting",
+"54",
+[]
+],
+[
+"Stout",
+"consulting",
+"54",
+[]
+],
+[
+"Configure Partners",
+"bank",
+"52",
+[]
+],
+[
+"Imperial Capital",
+"bank",
+"52",
+[]
+],
+[
+"Berenson & Company",
+"bank",
+"52",
+[
+"Berenson"
+]
+],
+[
+"Brown Gibbons Lang & Company",
+"bank",
+"52",
+[
+"BGL"
+]
+],
+[
+"Capstone Partners",
+"bank",
+"52",
+[]
+],
+[
+"Cain Brothers",
+"bank",
+"52",
+[]
+],
+[
+"Tudor, Pickering, Holt & Co.",
+"bank",
+"52",
+[
+"TPH"
+]
+],
+[
+"Bank of Montreal",
+"bank",
+"52",
+[]
+],
+[
+"Royal Bank of Canada",
+"bank",
+"52",
+[]
+],
+[
+"Toronto-Dominion Bank",
+"bank",
+"52",
+[
+"TD Bank"
+]
+],
+[
+"Banco do Brasil",
+"bank",
+"52",
+[]
+],
+[
+"Bank of China",
+"bank",
+"52",
+[]
+],
+[
+"ICBC",
+"bank",
+"52",
+[
+"Industrial and Commercial Bank of China"
+]
+],
+[
+"HDFC Bank",
+"bank",
+"52",
+[]
+],
+[
+"ICICI Bank",
+"bank",
+"52",
+[]
+],
+[
+"Kotak Mahindra Bank",
+"bank",
+"52",
+[
+"Kotak"
+]
+],
+[
+"Nubank",
+"bank",
+"52",
+[]
+],
+[
+"Revolut",
+"bank",
+"52",
+[]
+],
+[
+"Monzo",
+"bank",
+"52",
+[]
+],
+[
+"N26",
+"bank",
+"52",
+[]
+],
+[
+"Wise",
+"corp",
+"52",
+[]
+],
+[
+"Chime",
+"corp",
+"52",
+[]
+],
+[
+"SoFi",
+"bank",
+"52",
+[]
+],
+[
+"Mercury",
+"startup",
+"52",
+[]
+],
+[
+"Cinven",
+"pe",
+"52",
+[]
+],
+[
+"BC Partners",
+"pe",
+"52",
+[]
+],
+[
+"PAI Partners",
+"pe",
+"52",
+[]
+],
+[
+"Ardian",
+"pe",
+"52",
+[]
+],
+[
+"Partners Group",
+"pe",
+"52",
+[]
+],
+[
+"Nordic Capital",
+"pe",
+"52",
+[]
+],
+[
+"Triton Partners",
+"pe",
+"52",
+[]
+],
+[
+"Hg",
+"pe",
+"52",
+[
+"HgCapital"
+]
+],
+[
+"Bridgepoint",
+"pe",
+"52",
+[]
+],
+[
+"3i Group",
+"pe",
+"52",
+[
+"3i"
+]
+],
+[
+"Charterhouse Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"IK Partners",
+"pe",
+"52",
+[]
+],
+[
+"Montagu Private Equity",
+"pe",
+"52",
+[]
+],
+[
+"Inflexion",
+"pe",
+"52",
+[]
+],
+[
+"Investindustrial",
+"pe",
+"52",
+[]
+],
+[
+"Eurazeo",
+"pe",
+"52",
+[]
+],
+[
+"TowerBrook Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Cerberus Capital Management",
+"pe",
+"52",
+[
+"Cerberus"
+]
+],
+[
+"Fortress Investment Group",
+"pe",
+"52",
+[
+"Fortress"
+]
+],
+[
+"Centerbridge Partners",
+"pe",
+"52",
+[]
+],
+[
+"Searchlight Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Clearlake Capital",
+"pe",
+"52",
+[
+"Clearlake"
+]
+],
+[
+"Providence Equity Partners",
+"pe",
+"52",
+[]
+],
+[
+"Lindsay Goldberg",
+"pe",
+"52",
+[]
+],
+[
+"Kelso & Company",
+"pe",
+"52",
+[
+"Kelso"
+]
+],
+[
+"Court Square Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Wind Point Partners",
+"pe",
+"52",
+[]
+],
+[
+"Frontenac",
+"pe",
+"52",
+[]
+],
+[
+"Water Street Healthcare Partners",
+"pe",
+"52",
+[]
+],
+[
+"Linden Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Shore Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Thompson Street Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Pamlico Capital",
+"pe",
+"52",
+[]
+],
+[
+"Siris Capital",
+"pe",
+"52",
+[]
+],
+[
+"Marlin Equity Partners",
+"pe",
+"52",
+[]
+],
+[
+"The Gores Group",
+"pe",
+"52",
+[
+"Gores"
+]
+],
+[
+"Vector Capital",
+"pe",
+"52",
+[]
+],
+[
+"HGGC",
+"pe",
+"52",
+[]
+],
+[
+"Accel-KKR",
+"pe",
+"52",
+[]
+],
+[
+"JMI Equity",
+"pe",
+"52",
+[]
+],
+[
+"Bregal Sagemount",
+"pe",
+"52",
+[]
+],
+[
+"Arlington Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"The Riverside Company",
+"pe",
+"52",
+[
+"Riverside"
+]
+],
+[
+"Trivest Partners",
+"pe",
+"52",
+[]
+],
+[
+"Gryphon Investors",
+"pe",
+"52",
+[]
+],
+[
+"Vestar Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Harvest Partners",
+"pe",
+"52",
+[]
+],
+[
+"Audax Group",
+"pe",
+"52",
+[
+"Audax"
+]
+],
+[
+"Kohlberg & Company",
+"pe",
+"52",
+[
+"Kohlberg"
+]
+],
+[
+"Charlesbank Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Oak Hill Capital",
+"pe",
+"52",
+[]
+],
+[
+"Arsenal Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Roark Capital",
+"pe",
+"52",
+[
+"Roark"
+]
+],
+[
+"Sycamore Partners",
+"pe",
+"52",
+[]
+],
+[
+"Sixth Street",
+"pe",
+"52",
+[]
+],
+[
+"HPS Investment Partners",
+"pe",
+"52",
+[
+"HPS"
+]
+],
+[
+"Stonepeak",
+"pe",
+"52",
+[]
+],
+[
+"Global Infrastructure Partners",
+"pe",
+"52",
+[
+"GIP"
+]
+],
+[
+"I Squared Capital",
+"pe",
+"52",
+[]
+],
+[
+"Antin Infrastructure Partners",
+"pe",
+"52",
+[]
+],
+[
+"Starwood Capital Group",
+"pe",
+"52",
+[
+"Starwood"
+]
+],
+[
+"Lone Star Funds",
+"pe",
+"52",
+[]
+],
+[
+"Oaktree Capital Management",
+"pe",
+"52",
+[
+"Oaktree"
+]
+],
+[
+"Hamilton Lane",
+"pe",
+"52",
+[]
+],
+[
+"StepStone Group",
+"pe",
+"52",
+[
+"StepStone"
+]
+],
+[
+"Adams Street Partners",
+"pe",
+"52",
+[]
+],
+[
+"HarbourVest Partners",
+"pe",
+"52",
+[]
+],
+[
+"Lexington Partners",
+"pe",
+"52",
+[]
+],
+[
+"Coller Capital",
+"pe",
+"52",
+[]
+],
+[
+"Pantheon",
+"pe",
+"52",
+[]
+],
+[
+"Kinderhook Industries",
+"pe",
+"52",
+[]
+],
+[
+"Trive Capital",
+"pe",
+"52",
+[]
+],
+[
+"Alpine Investors",
+"pe",
+"52",
+[]
+],
+[
+"Valor Equity Partners",
+"pe",
+"52",
+[]
+],
+[
+"Tailwind Capital",
+"pe",
+"52",
+[]
+],
+[
+"Blue Point Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Nautic Partners",
+"pe",
+"52",
+[]
+],
+[
+"Comvest Partners",
+"pe",
+"52",
+[]
+],
+[
+"Sentinel Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Monomoy Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Atlas Holdings",
+"pe",
+"52",
+[]
+],
+[
+"KPS Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Wynnchurch Capital",
+"pe",
+"52",
+[]
+],
+[
+"One Equity Partners",
+"pe",
+"52",
+[]
+],
+[
+"Odyssey Investment Partners",
+"pe",
+"52",
+[]
+],
+[
+"Littlejohn & Co.",
+"pe",
+"52",
+[
+"Littlejohn"
+]
+],
+[
+"Freeman Spogli & Co.",
+"pe",
+"52",
+[
+"Freeman Spogli"
+]
+],
+[
+"Brentwood Associates",
+"pe",
+"52",
+[]
+],
+[
+"Levine Leichtman Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"MidOcean Partners",
+"pe",
+"52",
+[]
+],
+[
+"Quad-C Management",
+"pe",
+"52",
+[
+"Quad-C"
+]
+],
+[
+"Pritzker Private Capital",
+"pe",
+"52",
+[]
+],
+[
+"Symphony Technology Group",
+"pe",
+"52",
+[
+"STG"
+]
+],
+[
+"Haveli Investments",
+"pe",
+"52",
+[]
+],
+[
+"Mainsail Partners",
+"pe",
+"52",
+[]
+],
+[
+"Spectrum Equity",
+"pe",
+"52",
+[]
+],
+[
+"Great Hill Partners",
+"pe",
+"52",
+[]
+],
+[
+"Kayne Anderson Capital Advisors",
+"pe",
+"52",
+[]
+],
+[
+"EnCap Investments",
+"pe",
+"52",
+[]
+],
+[
+"Quantum Energy Partners",
+"pe",
+"52",
+[]
+],
+[
+"Riverstone Holdings",
+"pe",
+"52",
+[]
+],
+[
+"First Reserve",
+"pe",
+"52",
+[]
+],
+[
+"ArcLight Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Energy Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Hillhouse Investment",
+"pe",
+"52",
+[
+"Hillhouse"
+]
+],
+[
+"PAG",
+"pe",
+"52",
+[]
+],
+[
+"Affinity Equity Partners",
+"pe",
+"52",
+[]
+],
+[
+"MBK Partners",
+"pe",
+"52",
+[]
+],
+[
+"Primavera Capital",
+"pe",
+"52",
+[]
+],
+[
+"Hony Capital",
+"pe",
+"52",
+[]
+],
+[
+"ChrysCapital",
+"pe",
+"52",
+[]
+],
+[
+"Kedaara Capital",
+"pe",
+"52",
+[]
+],
+[
+"GIC",
+"pe",
+"52",
+[]
+],
+[
+"Temasek",
+"pe",
+"52",
+[]
+],
+[
+"ADIA",
+"pe",
+"52",
+[
+"Abu Dhabi Investment Authority"
+]
+],
+[
+"Mubadala",
+"pe",
+"52",
+[]
+],
+[
+"Public Investment Fund",
+"pe",
+"52",
+[
+"PIF"
+]
+],
+[
+"CPP Investments",
+"pe",
+"52",
+[
+"CPPIB"
+]
+],
+[
+"Ontario Teachers' Pension Plan",
+"pe",
+"52",
+[
+"OTPP"
+]
+],
+[
+"CDPQ",
+"pe",
+"52",
+[]
+],
+[
+"PSP Investments",
+"pe",
+"52",
+[]
+],
+[
+"OMERS",
+"pe",
+"52",
+[]
+],
+[
+"Norges Bank Investment Management",
+"pe",
+"52",
+[
+"NBIM"
+]
+],
+[
+"Qatar Investment Authority",
+"pe",
+"52",
+[
+"QIA"
+]
+],
+[
+"Golden Gate Capital",
+"pe",
+"52",
+[]
+],
+[
+"TPG Angelo Gordon",
+"pe",
+"52",
+[
+"Angelo Gordon"
+]
+],
+[
+"Crescent Capital Group",
+"pe",
+"52",
+[]
+],
+[
+"Monroe Capital",
+"pe",
+"52",
+[]
+],
+[
+"Antares Capital",
+"pe",
+"52",
+[]
+],
+[
+"Churchill Asset Management",
+"pe",
+"52",
+[]
+],
+[
+"Twin Brook Capital Partners",
+"pe",
+"52",
+[]
+],
+[
+"Benefit Street Partners",
+"pe",
+"52",
+[]
+],
+[
+"Man Group",
+"hf",
+"52",
+[]
+],
+[
+"Winton",
+"hf",
+"52",
+[]
+],
+[
+"Brevan Howard",
+"hf",
+"52",
+[]
+],
+[
+"Caxton Associates",
+"hf",
+"52",
+[
+"Caxton"
+]
+],
+[
+"Tudor Investment Corporation",
+"hf",
+"52",
+[
+"Tudor"
+]
+],
+[
+"Soros Fund Management",
+"hf",
+"52",
+[]
+],
+[
+"Third Point",
+"hf",
+"52",
+[]
+],
+[
+"Lone Pine Capital",
+"hf",
+"52",
+[
+"Lone Pine"
+]
+],
+[
+"Maverick Capital",
+"hf",
+"52",
+[]
+],
+[
+"Glenview Capital Management",
+"hf",
+"52",
+[]
+],
+[
+"Sculptor Capital Management",
+"hf",
+"52",
+[
+"Sculptor",
+"Och-Ziff"
+]
+],
+[
+"Davidson Kempner Capital Management",
+"hf",
+"52",
+[
+"Davidson Kempner"
+]
+],
+[
+"Farallon Capital Management",
+"hf",
+"52",
+[
+"Farallon"
+]
+],
+[
+"King Street Capital Management",
+"hf",
+"52",
+[
+"King Street"
+]
+],
+[
+"Canyon Partners",
+"hf",
+"52",
+[]
+],
+[
+"Silver Point Capital",
+"hf",
+"52",
+[]
+],
+[
+"Oak Hill Advisors",
+"hf",
+"52",
+[
+"OHA"
+]
+],
+[
+"Hudson Bay Capital Management",
+"hf",
+"52",
+[
+"Hudson Bay Capital"
+]
+],
+[
+"ExodusPoint Capital Management",
+"hf",
+"52",
+[
+"ExodusPoint"
+]
+],
+[
+"Schonfeld Strategic Advisors",
+"hf",
+"52",
+[
+"Schonfeld"
+]
+],
+[
+"Verition Fund Management",
+"hf",
+"52",
+[
+"Verition"
+]
+],
+[
+"Holocene Advisors",
+"hf",
+"52",
+[]
+],
+[
+"Woodline Partners",
+"hf",
+"52",
+[]
+],
+[
+"Element Capital Management",
+"hf",
+"52",
+[]
+],
+[
+"Rokos Capital Management",
+"hf",
+"52",
+[
+"Rokos"
+]
+],
+[
+"Graham Capital Management",
+"hf",
+"52",
+[]
+],
+[
+"Arrowstreet Capital",
+"hf",
+"52",
+[]
+],
+[
+"The Voleon Group",
+"hf",
+"52",
+[
+"Voleon"
+]
+],
+[
+"PDT Partners",
+"hf",
+"52",
+[]
+],
+[
+"Cubist Systematic Strategies",
+"hf",
+"52",
+[
+"Cubist"
+]
+],
+[
+"WorldQuant",
+"hf",
+"52",
+[]
+],
+[
+"Qube Research & Technologies",
+"hf",
+"52",
+[
+"QRT"
+]
+],
+[
+"Squarepoint Capital",
+"hf",
+"52",
+[
+"Squarepoint"
+]
+],
+[
+"G-Research",
+"hf",
+"52",
+[]
+],
+[
+"XTX Markets",
+"hf",
+"52",
+[]
+],
+[
+"Virtu Financial",
+"hf",
+"52",
+[
+"Virtu"
+]
+],
+[
+"Flow Traders",
+"hf",
+"52",
+[]
+],
+[
+"Old Mission Capital",
+"hf",
+"52",
+[]
+],
+[
+"Akuna Capital",
+"hf",
+"52",
+[
+"Akuna"
+]
+],
+[
+"PEAK6",
+"hf",
+"52",
+[]
+],
+[
+"Wolverine Trading",
+"hf",
+"52",
+[]
+],
+[
+"Belvedere Trading",
+"hf",
+"52",
+[]
+],
+[
+"Chicago Trading Company",
+"hf",
+"52",
+[
+"CTC"
+]
+],
+[
+"Maven Securities",
+"hf",
+"52",
+[]
+],
+[
+"Radix Trading",
+"hf",
+"52",
+[]
+],
+[
+"Headlands Technologies",
+"hf",
+"52",
+[]
+],
+[
+"Vatic Labs",
+"hf",
+"52",
+[]
+],
+[
+"Quantlab",
+"hf",
+"52",
+[]
+],
+[
+"Group One Trading",
+"hf",
+"52",
+[]
+],
+[
+"Simplex Trading",
+"hf",
+"52",
+[]
+],
+[
+"D1 Capital Partners",
+"hf",
+"52",
+[
+"D1"
+]
+],
+[
+"Durable Capital Partners",
+"hf",
+"52",
+[]
+],
+[
+"Altimeter Capital",
+"hf",
+"52",
+[
+"Altimeter"
+]
+],
+[
+"Whale Rock Capital",
+"hf",
+"52",
+[]
+],
+[
+"Light Street Capital",
+"hf",
+"52",
+[]
+],
+[
+"Steadfast Capital Management",
+"hf",
+"52",
+[]
+],
+[
+"Anson Funds",
+"hf",
+"52",
+[]
+],
+[
+"Magnetar Capital",
+"hf",
+"52",
+[
+"Magnetar"
+]
+],
+[
+"Saba Capital Management",
+"hf",
+"52",
+[]
+],
+[
+"Starboard Value",
+"hf",
+"52",
+[]
+],
+[
+"Trian Fund Management",
+"hf",
+"52",
+[
+"Trian"
+]
+],
+[
+"ValueAct Capital",
+"hf",
+"52",
+[
+"ValueAct"
+]
+],
+[
+"Jana Partners",
+"hf",
+"52",
+[]
+],
+[
+"Icahn Enterprises",
+"hf",
+"52",
+[]
+],
+[
+"Deerfield Management",
+"hf",
+"52",
+[
+"Deerfield"
+]
+],
+[
+"Perceptive Advisors",
+"hf",
+"52",
+[]
+],
+[
+"Baker Bros. Advisors",
+"hf",
+"52",
+[
+"Baker Brothers"
+]
+],
+[
+"RA Capital Management",
+"hf",
+"52",
+[
+"RA Capital"
+]
+],
+[
+"Vanguard",
+"hf",
+"52",
+[]
+],
+[
+"T. Rowe Price",
+"hf",
+"52",
+[]
+],
+[
+"Capital Group",
+"hf",
+"52",
+[]
+],
+[
+"Franklin Templeton",
+"hf",
+"52",
+[]
+],
+[
+"Invesco",
+"hf",
+"52",
+[]
+],
+[
+"Nuveen",
+"hf",
+"52",
+[]
+],
+[
+"Neuberger Berman",
+"hf",
+"52",
+[]
+],
+[
+"MFS Investment Management",
+"hf",
+"52",
+[
+"MFS"
+]
+],
+[
+"Dodge & Cox",
+"hf",
+"52",
+[]
+],
+[
+"Janus Henderson",
+"hf",
+"52",
+[]
+],
+[
+"Federated Hermes",
+"hf",
+"52",
+[]
+],
+[
+"Lord Abbett",
+"hf",
+"52",
+[]
+],
+[
+"Putnam Investments",
+"hf",
+"52",
+[]
+],
+[
+"Loomis Sayles",
+"hf",
+"52",
+[]
+],
+[
+"Western Asset Management",
+"hf",
+"52",
+[]
+],
+[
+"Artisan Partners",
+"hf",
+"52",
+[]
+],
+[
+"Baillie Gifford",
+"hf",
+"52",
+[]
+],
+[
+"Schroders",
+"hf",
+"52",
+[]
+],
+[
+"abrdn",
+"hf",
+"52",
+[]
+],
+[
+"Amundi",
+"hf",
+"52",
+[]
+],
+[
+"Allianz Global Investors",
+"hf",
+"52",
+[]
+],
+[
+"AllianceBernstein",
+"hf",
+"52",
+[
+"AB"
+]
+],
+[
+"GQG Partners",
+"hf",
+"52",
+[]
+],
+[
+"Harris Associates",
+"hf",
+"52",
+[]
+],
+[
+"Ariel Investments",
+"hf",
+"52",
+[]
+],
+[
+"Sands Capital",
+"hf",
+"52",
+[]
+],
+[
+"Jennison Associates",
+"hf",
+"52",
+[]
+],
+[
+"Ninety One",
+"hf",
+"52",
+[]
+],
+[
+"J.P. Morgan Asset Management",
+"hf",
+"52",
+[
+"JPMAM"
+]
+],
+[
+"Goldman Sachs Asset Management",
+"hf",
+"52",
+[
+"GSAM"
+]
+],
+[
+"Morgan Stanley Investment Management",
+"hf",
+"52",
+[
+"MSIM"
+]
+],
+[
+"UBS Asset Management",
+"hf",
+"52",
+[]
+],
+[
+"Northern Trust Asset Management",
+"hf",
+"52",
+[]
+],
+[
+"Dimensional Fund Advisors",
+"hf",
+"52",
+[
+"Dimensional"
+]
+],
+[
+"Geode Capital Management",
+"hf",
+"52",
+[]
+],
+[
+"ARK Invest",
+"hf",
+"52",
+[
+"ARK Investment Management"
+]
+],
+[
+"Lux Capital",
+"vc",
+"52",
+[]
+],
+[
+"Felicis",
+"vc",
+"52",
+[]
+],
+[
+"Redpoint Ventures",
+"vc",
+"52",
+[
+"Redpoint"
+]
+],
+[
+"Battery Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Spark Capital",
+"vc",
+"52",
+[]
+],
+[
+"Matrix",
+"vc",
+"52",
+[
+"Matrix Partners"
+]
+],
+[
+"CRV",
+"vc",
+"52",
+[]
+],
+[
+"Initialized Capital",
+"vc",
+"52",
+[]
+],
+[
+"8VC",
+"vc",
+"52",
+[]
+],
+[
+"Ribbit Capital",
+"vc",
+"52",
+[]
+],
+[
+"QED Investors",
+"vc",
+"52",
+[]
+],
+[
+"Atomico",
+"vc",
+"52",
+[]
+],
+[
+"Balderton Capital",
+"vc",
+"52",
+[
+"Balderton"
+]
+],
+[
+"Northzone",
+"vc",
+"52",
+[]
+],
+[
+"Creandum",
+"vc",
+"52",
+[]
+],
+[
+"Lakestar",
+"vc",
+"52",
+[]
+],
+[
+"LocalGlobe",
+"vc",
+"52",
+[]
+],
+[
+"Seedcamp",
+"vc",
+"52",
+[]
+],
+[
+"Point Nine",
+"vc",
+"52",
+[]
+],
+[
+"Earlybird Venture Capital",
+"vc",
+"52",
+[
+"Earlybird"
+]
+],
+[
+"HV Capital",
+"vc",
+"52",
+[]
+],
+[
+"Speedinvest",
+"vc",
+"52",
+[]
+],
+[
+"Partech",
+"vc",
+"52",
+[]
+],
+[
+"Notion Capital",
+"vc",
+"52",
+[]
+],
+[
+"Octopus Ventures",
+"vc",
+"52",
+[]
+],
+[
+"DST Global",
+"vc",
+"52",
+[]
+],
+[
+"SoftBank Vision Fund",
+"vc",
+"52",
+[
+"SoftBank Investment Advisers"
+]
+],
+[
+"Peak XV Partners",
+"vc",
+"52",
+[
+"Peak XV"
+]
+],
+[
+"HongShan",
+"vc",
+"52",
+[]
+],
+[
+"Emergence Capital",
+"vc",
+"52",
+[]
+],
+[
+"Menlo Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Mayfield",
+"vc",
+"52",
+[]
+],
+[
+"Norwest Venture Partners",
+"vc",
+"52",
+[
+"NVP"
+]
+],
+[
+"Sapphire Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Madrona Venture Group",
+"vc",
+"52",
+[
+"Madrona"
+]
+],
+[
+"Foundry",
+"vc",
+"52",
+[
+"Foundry Group"
+]
+],
+[
+"True Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Upfront Ventures",
+"vc",
+"52",
+[]
+],
+[
+"DCM Ventures",
+"vc",
+"52",
+[
+"DCM"
+]
+],
+[
+"Notable Capital",
+"vc",
+"52",
+[
+"GGV Capital"
+]
+],
+[
+"Bain Capital Ventures",
+"vc",
+"52",
+[
+"BCV"
+]
+],
+[
+"IVP",
+"vc",
+"52",
+[
+"Institutional Venture Partners"
+]
+],
+[
+"TCV",
+"vc",
+"52",
+[]
+],
+[
+"Meritech Capital",
+"vc",
+"52",
+[
+"Meritech"
+]
+],
+[
+"ICONIQ",
+"vc",
+"52",
+[]
+],
+[
+"Dragoneer Investment Group",
+"vc",
+"52",
+[
+"Dragoneer"
+]
+],
+[
+"Greenoaks",
+"vc",
+"52",
+[]
+],
+[
+"Social Capital",
+"vc",
+"52",
+[]
+],
+[
+"Obvious Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Forerunner Ventures",
+"vc",
+"52",
+[
+"Forerunner"
+]
+],
+[
+"Floodgate",
+"vc",
+"52",
+[]
+],
+[
+"SV Angel",
+"vc",
+"52",
+[]
+],
+[
+"Precursor Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Pear VC",
+"vc",
+"52",
+[]
+],
+[
+"Radical Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Amplify Partners",
+"vc",
+"52",
+[]
+],
+[
+"Boldstart Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Work-Bench",
+"vc",
+"52",
+[]
+],
+[
+"FirstMark Capital",
+"vc",
+"52",
+[
+"FirstMark"
+]
+],
+[
+"Lerer Hippeau",
+"vc",
+"52",
+[]
+],
+[
+"RRE Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Primary Venture Partners",
+"vc",
+"52",
+[]
+],
+[
+"DCVC",
+"vc",
+"52",
+[
+"Data Collective"
+]
+],
+[
+"Eclipse Ventures",
+"vc",
+"52",
+[
+"Eclipse"
+]
+],
+[
+"Breakthrough Energy Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Lowercarbon Capital",
+"vc",
+"52",
+[]
+],
+[
+"Energy Impact Partners",
+"vc",
+"52",
+[]
+],
+[
+"ARCH Venture Partners",
+"vc",
+"52",
+[
+"ARCH"
+]
+],
+[
+"Flagship Pioneering",
+"vc",
+"52",
+[]
+],
+[
+"Third Rock Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Atlas Venture",
+"vc",
+"52",
+[]
+],
+[
+"Polaris Partners",
+"vc",
+"52",
+[]
+],
+[
+"OrbiMed",
+"vc",
+"52",
+[]
+],
+[
+"Venrock",
+"vc",
+"52",
+[]
+],
+[
+"5AM Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Foresite Capital",
+"vc",
+"52",
+[]
+],
+[
+"Intel Capital",
+"vc",
+"52",
+[]
+],
+[
+"Salesforce Ventures",
+"vc",
+"52",
+[]
+],
+[
+"M12",
+"vc",
+"52",
+[]
+],
+[
+"Comcast Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Qualcomm Ventures",
+"vc",
+"52",
+[]
+],
+[
+"CapitalG",
+"vc",
+"52",
+[]
+],
+[
+"NFX",
+"vc",
+"52",
+[]
+],
+[
+"Craft Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Village Global",
+"vc",
+"52",
+[]
+],
+[
+"Hustle Fund",
+"vc",
+"52",
+[]
+],
+[
+"Abstract Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Contrary",
+"vc",
+"52",
+[]
+],
+[
+"Elevation Capital",
+"vc",
+"52",
+[]
+],
+[
+"Blume Ventures",
+"vc",
+"52",
+[]
+],
+[
+"Antler",
+"vc",
+"52",
+[]
+],
+[
+"500 Global",
+"vc",
+"52",
+[
+"500 Startups"
+]
+],
+[
+"Plug and Play",
+"vc",
+"52",
+[]
+],
+[
+"Techstars",
+"vc",
+"52",
+[]
+],
+[
+"Capgemini Invent",
+"consulting",
+"54",
+[]
+],
+[
+"Capgemini",
+"consulting",
+"54",
+[]
+],
+[
+"IBM Consulting",
+"consulting",
+"54",
+[]
+],
+[
+"Slalom",
+"consulting",
+"54",
+[]
+],
+[
+"West Monroe",
+"consulting",
+"54",
+[]
+],
+[
+"Ankura",
+"consulting",
+"54",
+[]
+],
+[
+"Berkeley Research Group",
+"consulting",
+"54",
+[
+"BRG"
+]
+],
+[
+"Compass Lexecon",
+"consulting",
+"54",
+[]
+],
+[
+"NERA Economic Consulting",
+"consulting",
+"54",
+[
+"NERA"
+]
+],
+[
+"Bates White",
+"consulting",
+"54",
+[]
+],
+[
+"The Brattle Group",
+"consulting",
+"54",
+[
+"Brattle"
+]
+],
+[
+"Keystone Strategy",
+"consulting",
+"54",
+[]
+],
+[
+"Edgeworth Economics",
+"consulting",
+"54",
+[]
+],
+[
+"Marakon",
+"consulting",
+"54",
+[]
+],
+[
+"Partners in Performance",
+"consulting",
+"54",
+[]
+],
+[
+"Arthur D. Little",
+"consulting",
+"54",
+[
+"ADL"
+]
+],
+[
+"OC&C Strategy Consultants",
+"consulting",
+"54",
+[
+"OC&C"
+]
+],
+[
+"Health Advances",
+"consulting",
+"54",
+[]
+],
+[
+"Blue Matter Consulting",
+"consulting",
+"54",
+[
+"Blue Matter"
+]
+],
+[
+"Avalere Health",
+"consulting",
+"54",
+[
+"Avalere"
+]
+],
+[
+"The Chartis Group",
+"consulting",
+"54",
+[
+"Chartis"
+]
+],
+[
+"Thoughtworks",
+"consulting",
+"54",
+[]
+],
+[
+"ICF",
+"consulting",
+"54",
+[]
+],
+[
+"Abt Global",
+"consulting",
+"54",
+[
+"Abt Associates"
+]
+],
+[
+"Mathematica",
+"consulting",
+"54",
+[]
+],
+[
+"Gartner",
+"consulting",
+"54",
+[]
+],
+[
+"Forrester",
+"consulting",
+"54",
+[]
+],
+[
+"Riveron",
+"consulting",
+"54",
+[]
+],
+[
+"Portage Point Partners",
+"consulting",
+"54",
+[]
+],
+[
+"M3 Partners",
+"consulting",
+"54",
+[]
+],
+[
+"Grant Thornton",
+"consulting",
+"54",
+[]
+],
+[
+"BDO",
+"consulting",
+"54",
+[]
+],
+[
+"RSM",
+"consulting",
+"54",
+[]
+],
+[
+"Baker Tilly",
+"consulting",
+"54",
+[]
+],
+[
+"Crowe",
+"consulting",
+"54",
+[]
+],
+[
+"CBIZ",
+"consulting",
+"54",
+[]
+],
+[
+"Protiviti",
+"consulting",
+"54",
+[]
+],
+[
+"North Highland",
+"consulting",
+"54",
+[]
+],
+[
+"Cognizant",
+"consulting",
+"54",
+[]
+],
+[
+"Infosys",
+"consulting",
+"54",
+[]
+],
+[
+"Tata Consultancy Services",
+"consulting",
+"54",
+[
+"TCS"
+]
+],
+[
+"Wipro",
+"consulting",
+"54",
+[]
+],
+[
+"EPAM Systems",
+"consulting",
+"54",
+[
+"EPAM"
+]
+],
+[
+"Globant",
+"consulting",
+"54",
+[]
+],
+[
+"Publicis Sapient",
+"consulting",
+"54",
+[]
+],
+[
+"Exiger",
+"consulting",
+"54",
+[]
+],
+[
+"Control Risks",
+"consulting",
+"54",
+[]
+],
+[
+"Teneo",
+"consulting",
+"54",
+[]
+],
+[
+"Brunswick Group",
+"consulting",
+"54",
+[
+"Brunswick"
+]
+],
+[
+"FGS Global",
+"consulting",
+"54",
+[]
+],
+[
+"Joele Frank",
+"consulting",
+"54",
+[]
+],
+[
+"Sard Verbinnen",
+"consulting",
+"54",
+[
+"SVC"
+]
+],
+[
+"Kekst CNC",
+"consulting",
+"54",
+[]
+],
+[
+"Egon Zehnder",
+"consulting",
+"54",
+[]
+],
+[
+"Spencer Stuart",
+"consulting",
+"54",
+[]
+],
+[
+"Heidrick & Struggles",
+"consulting",
+"54",
+[]
+],
+[
+"Russell Reynolds Associates",
+"consulting",
+"54",
+[
+"Russell Reynolds"
+]
+],
+[
+"Korn Ferry",
+"consulting",
+"54",
+[]
+],
+[
+"Cambridge Associates",
+"consulting",
+"54",
+[]
+],
+[
+"Willis Towers Watson",
+"consulting",
+"54",
+[
+"WTW"
+]
+],
+[
+"Aon",
+"consulting",
+"54",
+[]
+],
+[
+"Marsh McLennan",
+"consulting",
+"54",
+[]
+],
+[
+"Gallagher",
+"consulting",
+"54",
+[]
+],
+[
+"Latham & Watkins",
+"other",
+"54",
+[
+"Latham"
+]
+],
+[
+"Simpson Thacher & Bartlett",
+"other",
+"54",
+[
+"Simpson Thacher",
+"STB"
+]
+],
+[
+"Paul, Weiss",
+"other",
+"54",
+[
+"Paul Weiss"
+]
+],
+[
+"Debevoise & Plimpton",
+"other",
+"54",
+[
+"Debevoise"
+]
+],
+[
+"Cleary Gottlieb",
+"other",
+"54",
+[
+"Cleary"
+]
+],
+[
+"Gibson Dunn",
+"other",
+"54",
+[
+"Gibson, Dunn & Crutcher"
+]
+],
+[
+"Weil, Gotshal & Manges",
+"other",
+"54",
+[
+"Weil"
+]
+],
+[
+"Sidley Austin",
+"other",
+"54",
+[
+"Sidley"
+]
+],
+[
+"Covington & Burling",
+"other",
+"54",
+[
+"Covington"
+]
+],
+[
+"Williams & Connolly",
+"other",
+"54",
+[]
+],
+[
+"Quinn Emanuel",
+"other",
+"54",
+[]
+],
+[
+"Ropes & Gray",
+"other",
+"54",
+[]
+],
+[
+"White & Case",
+"other",
+"54",
+[]
+],
+[
+"Freshfields",
+"other",
+"54",
+[]
+],
+[
+"Milbank",
+"other",
+"54",
+[]
+],
+[
+"Jones Day",
+"other",
+"54",
+[]
+],
+[
+"WilmerHale",
+"other",
+"54",
+[]
+],
+[
+"Paul Hastings",
+"other",
+"54",
+[]
+],
+[
+"Morrison & Foerster",
+"other",
+"54",
+[
+"MoFo"
+]
+],
+[
+"Cooley",
+"other",
+"54",
+[]
+],
+[
+"Wilson Sonsini",
+"other",
+"54",
+[
+"WSGR"
+]
+],
+[
+"Goodwin Procter",
+"other",
+"54",
+[
+"Goodwin"
+]
+],
+[
+"Fenwick & West",
+"other",
+"54",
+[
+"Fenwick"
+]
+],
+[
+"Gunderson Dettmer",
+"other",
+"54",
+[]
+],
+[
+"O'Melveny & Myers",
+"other",
+"54",
+[
+"O'Melveny"
+]
+],
+[
+"Munger, Tolles & Olson",
+"other",
+"54",
+[
+"Munger Tolles"
+]
+],
+[
+"Arnold & Porter",
+"other",
+"54",
+[]
+],
+[
+"Hogan Lovells",
+"other",
+"54",
+[]
+],
+[
+"DLA Piper",
+"other",
+"54",
+[]
+],
+[
+"Baker McKenzie",
+"other",
+"54",
+[]
+],
+[
+"Mayer Brown",
+"other",
+"54",
+[]
+],
+[
+"Willkie Farr & Gallagher",
+"other",
+"54",
+[
+"Willkie"
+]
+],
+[
+"Fried Frank",
+"other",
+"54",
+[]
+],
+[
+"Proskauer Rose",
+"other",
+"54",
+[
+"Proskauer"
+]
+],
+[
+"Akin",
+"other",
+"54",
+[]
+],
+[
+"Dechert",
+"other",
+"54",
+[]
+],
+[
+"King & Spalding",
+"other",
+"54",
+[]
+],
+[
+"Vinson & Elkins",
+"other",
+"54",
+[
+"V&E"
+]
+],
+[
+"Baker Botts",
+"other",
+"54",
+[]
+],
+[
+"A&O Shearman",
+"other",
+"54",
+[
+"Allen & Overy",
+"Shearman & Sterling"
+]
+],
+[
+"Clifford Chance",
+"other",
+"54",
+[]
+],
+[
+"Linklaters",
+"other",
+"54",
+[]
+],
+[
+"Slaughter and May",
+"other",
+"54",
+[]
+],
+[
+"Norton Rose Fulbright",
+"other",
+"54",
+[]
+],
+[
+"Orrick",
+"other",
+"54",
+[]
+],
+[
+"McDermott Will & Emery",
+"other",
+"54",
+[
+"McDermott"
+]
+],
+[
+"Kramer Levin",
+"other",
+"54",
+[]
+],
+[
+"Cahill Gordon & Reindel",
+"other",
+"54",
+[
+"Cahill"
+]
+],
+[
+"Katten",
+"other",
+"54",
+[]
+],
+[
+"Winston & Strawn",
+"other",
+"54",
+[]
+],
+[
+"Greenberg Traurig",
+"other",
+"54",
+[]
+],
+[
+"Holland & Knight",
+"other",
+"54",
+[]
+],
+[
+"Morgan Lewis",
+"other",
+"54",
+[]
+],
+[
+"Alston & Bird",
+"other",
+"54",
+[]
+],
+[
+"Perkins Coie",
+"other",
+"54",
+[]
+],
+[
+"Steptoe",
+"other",
+"54",
+[]
+],
+[
+"Crowell & Moring",
+"other",
+"54",
+[]
+],
+[
+"Venable",
+"other",
+"54",
+[]
+],
+[
+"Ballard Spahr",
+"other",
+"54",
+[]
+],
+[
+"Haynes Boone",
+"other",
+"54",
+[]
+],
+[
+"Bracewell",
+"other",
+"54",
+[]
+],
+[
+"Jenner & Block",
+"other",
+"54",
+[]
+],
+[
+"Boies Schiller Flexner",
+"other",
+"54",
+[]
+],
+[
+"Susman Godfrey",
+"other",
+"54",
+[]
+],
+[
+"Selendy Gay",
+"other",
+"54",
+[]
+],
+[
+"Kellogg Hansen",
+"other",
+"54",
+[]
+],
+[
+"Wiley",
+"other",
+"54",
+[]
+],
+[
+"Hughes Hubbard & Reed",
+"other",
+"54",
+[]
+],
+[
+"Davis Wright Tremaine",
+"other",
+"54",
+[]
+],
+[
+"Foley & Lardner",
+"other",
+"54",
+[]
+],
+[
+"Squire Patton Boggs",
+"other",
+"54",
+[]
+],
+[
+"Reed Smith",
+"other",
+"54",
+[]
+],
+[
+"Intel",
+"corp",
+"51",
+[]
+],
+[
+"AMD",
+"corp",
+"51",
+[]
+],
+[
+"Qualcomm",
+"corp",
+"51",
+[]
+],
+[
+"Broadcom",
+"corp",
+"51",
+[]
+],
+[
+"IBM",
+"corp",
+"51",
+[]
+],
+[
+"Cisco",
+"corp",
+"51",
+[]
+],
+[
+"ServiceNow",
+"corp",
+"51",
+[]
+],
+[
+"Workday",
+"corp",
+"51",
+[]
+],
+[
+"Intuit",
+"corp",
+"51",
+[]
+],
+[
+"Atlassian",
+"corp",
+"51",
+[]
+],
+[
+"Block",
+"corp",
+"51",
+[
+"Square"
+]
+],
+[
+"PayPal",
+"corp",
+"51",
+[]
+],
+[
+"Snap",
+"corp",
+"51",
+[]
+],
+[
+"Pinterest",
+"corp",
+"51",
+[]
+],
+[
+"Reddit",
+"corp",
+"51",
+[]
+],
+[
+"ByteDance",
+"corp",
+"51",
+[]
+],
+[
+"TikTok",
+"corp",
+"51",
+[]
+],
+[
+"Samsung",
+"corp",
+"51",
+[]
+],
+[
+"Sony",
+"corp",
+"51",
+[]
+],
+[
+"Tencent",
+"corp",
+"51",
+[]
+],
+[
+"Alibaba",
+"corp",
+"51",
+[]
+],
+[
+"Baidu",
+"corp",
+"51",
+[]
+],
+[
+"ASML",
+"corp",
+"51",
+[]
+],
+[
+"TSMC",
+"corp",
+"51",
+[
+"Taiwan Semiconductor Manufacturing Company"
+]
+],
+[
+"SAP",
+"corp",
+"51",
+[]
+],
+[
+"Dell Technologies",
+"corp",
+"51",
+[]
+],
+[
+"HP",
+"corp",
+"51",
+[]
+],
+[
+"VMware",
+"corp",
+"51",
+[]
+],
+[
+"Cloudflare",
+"corp",
+"51",
+[]
+],
+[
+"Datadog",
+"corp",
+"51",
+[]
+],
+[
+"MongoDB",
+"corp",
+"51",
+[]
+],
+[
+"Twilio",
+"corp",
+"51",
+[]
+],
+[
+"HubSpot",
+"corp",
+"51",
+[]
+],
+[
+"Zoom",
+"corp",
+"51",
+[]
+],
+[
+"DoorDash",
+"corp",
+"51",
+[]
+],
+[
+"Instacart",
+"corp",
+"51",
+[]
+],
+[
+"Lyft",
+"corp",
+"51",
+[]
+],
+[
+"eBay",
+"corp",
+"51",
+[]
+],
+[
+"Etsy",
+"corp",
+"51",
+[]
+],
+[
+"Wayfair",
+"corp",
+"51",
+[]
+],
+[
+"Electronic Arts",
+"corp",
+"51",
+[]
+],
+[
+"Activision Blizzard",
+"corp",
+"51",
+[]
+],
+[
+"Roblox",
+"corp",
+"51",
+[]
+],
+[
+"Unity",
+"corp",
+"51",
+[]
+],
+[
+"Epic Games",
+"corp",
+"51",
+[]
+],
+[
+"Valve",
+"corp",
+"51",
+[]
+],
+[
+"Riot Games",
+"corp",
+"51",
+[]
+],
+[
+"CoreWeave",
+"corp",
+"51",
+[]
+],
+[
+"Arm",
+"corp",
+"51",
+[]
+],
+[
+"Waymo",
+"corp",
+"51",
+[]
+],
+[
+"Booking Holdings",
+"corp",
+"51",
+[]
+],
+[
+"Expedia Group",
+"corp",
+"51",
+[
+"Expedia"
+]
+],
+[
+"Zillow",
+"corp",
+"51",
+[]
+],
+[
+"Yelp",
+"corp",
+"51",
+[]
+],
+[
+"Dropbox",
+"corp",
+"51",
+[]
+],
+[
+"Box",
+"corp",
+"51",
+[]
+],
+[
+"Okta",
+"corp",
+"51",
+[]
+],
+[
+"CrowdStrike",
+"corp",
+"51",
+[]
+],
+[
+"Palo Alto Networks",
+"corp",
+"51",
+[]
+],
+[
+"Fortinet",
+"corp",
+"51",
+[]
+],
+[
+"Zscaler",
+"corp",
+"51",
+[]
+],
+[
+"Autodesk",
+"corp",
+"51",
+[]
+],
+[
+"Splunk",
+"corp",
+"51",
+[]
+],
+[
+"Micron Technology",
+"corp",
+"51",
+[
+"Micron"
+]
+],
+[
+"Texas Instruments",
+"corp",
+"51",
+[]
+],
+[
+"Applied Materials",
+"corp",
+"51",
+[]
+],
+[
+"Lam Research",
+"corp",
+"51",
+[]
+],
+[
+"KLA",
+"corp",
+"51",
+[]
+],
+[
+"Analog Devices",
+"corp",
+"51",
+[]
+],
+[
+"Marvell Technology",
+"corp",
+"51",
+[
+"Marvell"
+]
+],
+[
+"The New York Times",
+"corp",
+"51",
+[
+"NYT"
+]
+],
+[
+"Dow Jones",
+"corp",
+"51",
+[
+"The Wall Street Journal",
+"WSJ"
+]
+],
+[
+"Thomson Reuters",
+"corp",
+"51",
+[
+"Reuters"
+]
+],
+[
+"Financial Times",
+"corp",
+"51",
+[
+"FT"
+]
+],
+[
+"The Economist",
+"corp",
+"51",
+[]
+],
+[
+"Axios",
+"corp",
+"51",
+[]
+],
+[
+"Politico",
+"corp",
+"51",
+[]
+],
+[
+"Condé Nast",
+"corp",
+"51",
+[]
+],
+[
+"Disney",
+"corp",
+"51",
+[
+"The Walt Disney Company"
+]
+],
+[
+"Comcast",
+"corp",
+"51",
+[
+"NBCUniversal"
+]
+],
+[
+"Warner Bros. Discovery",
+"corp",
+"51",
+[]
+],
+[
+"Paramount",
+"corp",
+"51",
+[]
+],
+[
+"Fox Corporation",
+"corp",
+"51",
+[]
+],
+[
+"Verizon",
+"corp",
+"51",
+[]
+],
+[
+"AT&T",
+"corp",
+"51",
+[]
+],
+[
+"T-Mobile",
+"corp",
+"51",
+[]
+],
+[
+"Visa",
+"corp",
+"52",
+[]
+],
+[
+"Mastercard",
+"corp",
+"52",
+[]
+],
+[
+"Fiserv",
+"corp",
+"52",
+[]
+],
+[
+"FIS",
+"corp",
+"52",
+[]
+],
+[
+"Global Payments",
+"corp",
+"52",
+[]
+],
+[
+"Toast",
+"corp",
+"52",
+[]
+],
+[
+"Affirm",
+"corp",
+"52",
+[]
+],
+[
+"Klarna",
+"corp",
+"52",
+[]
+],
+[
+"Nasdaq",
+"corp",
+"52",
+[]
+],
+[
+"Intercontinental Exchange",
+"corp",
+"52",
+[
+"ICE",
+"NYSE"
+]
+],
+[
+"CME Group",
+"corp",
+"52",
+[]
+],
+[
+"LSEG",
+"corp",
+"52",
+[
+"London Stock Exchange Group"
+]
+],
+[
+"Cboe Global Markets",
+"corp",
+"52",
+[
+"Cboe"
+]
+],
+[
+"S&P Global",
+"corp",
+"52",
+[]
+],
+[
+"Moody's",
+"corp",
+"52",
+[]
+],
+[
+"MSCI",
+"corp",
+"52",
+[]
+],
+[
+"FactSet",
+"corp",
+"52",
+[]
+],
+[
+"Morningstar",
+"corp",
+"52",
+[
+"PitchBook"
+]
+],
+[
+"Berkshire Hathaway",
+"corp",
+"52",
+[]
+],
+[
+"AIG",
+"corp",
+"52",
+[]
+],
+[
+"MetLife",
+"corp",
+"52",
+[]
+],
+[
+"Prudential Financial",
+"corp",
+"52",
+[]
+],
+[
+"Travelers",
+"corp",
+"52",
+[]
+],
+[
+"Chubb",
+"corp",
+"52",
+[]
+],
+[
+"Progressive",
+"corp",
+"52",
+[]
+],
+[
+"Allstate",
+"corp",
+"52",
+[]
+],
+[
+"Aflac",
+"corp",
+"52",
+[]
+],
+[
+"Interactive Brokers",
+"corp",
+"52",
+[]
+],
+[
+"Tradeweb",
+"corp",
+"52",
+[]
+],
+[
+"MarketAxess",
+"corp",
+"52",
+[]
+],
+[
+"Broadridge",
+"corp",
+"52",
+[]
+],
+[
+"SS&C Technologies",
+"corp",
+"52",
+[
+"SS&C"
+]
+],
+[
+"Carta",
+"corp",
+"52",
+[]
+],
+[
+"Addepar",
+"corp",
+"52",
+[]
+],
+[
+"AlphaSense",
+"corp",
+"52",
+[]
+],
+[
+"Kraken",
+"corp",
+"52",
+[]
+],
+[
+"Circle",
+"corp",
+"52",
+[]
+],
+[
+"Ripple",
+"corp",
+"52",
+[]
+],
+[
+"Chainalysis",
+"corp",
+"52",
+[]
+],
+[
+"Fireblocks",
+"corp",
+"52",
+[]
+],
+[
+"Plaid",
+"corp",
+"52",
+[]
+],
+[
+"Brex",
+"corp",
+"52",
+[]
+],
+[
+"UnitedHealth Group",
+"corp",
+"62",
+[
+"UnitedHealthcare",
+"Optum"
+]
+],
+[
+"CVS Health",
+"corp",
+"62",
+[
+"Aetna"
+]
+],
+[
+"Elevance Health",
+"corp",
+"62",
+[]
+],
+[
+"Cigna",
+"corp",
+"62",
+[]
+],
+[
+"HCA Healthcare",
+"corp",
+"62",
+[]
+],
+[
+"Humana",
+"corp",
+"62",
+[]
+],
+[
+"Centene",
+"corp",
+"62",
+[]
+],
+[
+"Epic Systems",
+"corp",
+"62",
+[
+"Epic"
+]
+],
+[
+"Oak Street Health",
+"corp",
+"62",
+[]
+],
+[
+"One Medical",
+"corp",
+"62",
+[]
+],
+[
+"Pfizer",
+"corp",
+"31-33",
+[]
+],
+[
+"Johnson & Johnson",
+"corp",
+"31-33",
+[
+"J&J"
+]
+],
+[
+"Merck",
+"corp",
+"31-33",
+[]
+],
+[
+"Eli Lilly",
+"corp",
+"31-33",
+[
+"Lilly"
+]
+],
+[
+"AbbVie",
+"corp",
+"31-33",
+[]
+],
+[
+"Bristol Myers Squibb",
+"corp",
+"31-33",
+[
+"BMS"
+]
+],
+[
+"Amgen",
+"corp",
+"31-33",
+[]
+],
+[
+"Gilead Sciences",
+"corp",
+"31-33",
+[
+"Gilead"
+]
+],
+[
+"Regeneron",
+"corp",
+"31-33",
+[]
+],
+[
+"Vertex Pharmaceuticals",
+"corp",
+"31-33",
+[
+"Vertex"
+]
+],
+[
+"Moderna",
+"corp",
+"31-33",
+[]
+],
+[
+"Novartis",
+"corp",
+"31-33",
+[]
+],
+[
+"Roche",
+"corp",
+"31-33",
+[
+"Genentech"
+]
+],
+[
+"AstraZeneca",
+"corp",
+"31-33",
+[]
+],
+[
+"GSK",
+"corp",
+"31-33",
+[]
+],
+[
+"Sanofi",
+"corp",
+"31-33",
+[]
+],
+[
+"Novo Nordisk",
+"corp",
+"31-33",
+[]
+],
+[
+"Biogen",
+"corp",
+"31-33",
+[]
+],
+[
+"Medtronic",
+"corp",
+"31-33",
+[]
+],
+[
+"Abbott",
+"corp",
+"31-33",
+[]
+],
+[
+"Thermo Fisher Scientific",
+"corp",
+"31-33",
+[
+"Thermo Fisher"
+]
+],
+[
+"Danaher",
+"corp",
+"31-33",
+[]
+],
+[
+"Stryker",
+"corp",
+"31-33",
+[]
+],
+[
+"Intuitive Surgical",
+"corp",
+"31-33",
+[]
+],
+[
+"Boston Scientific",
+"corp",
+"31-33",
+[]
+],
+[
+"Illumina",
+"corp",
+"31-33",
+[]
+],
+[
+"GE Aerospace",
+"corp",
+"31-33",
+[]
+],
+[
+"GE Vernova",
+"corp",
+"31-33",
+[]
+],
+[
+"Boeing",
+"corp",
+"31-33",
+[]
+],
+[
+"Lockheed Martin",
+"corp",
+"31-33",
+[]
+],
+[
+"RTX",
+"corp",
+"31-33",
+[
+"Raytheon"
+]
+],
+[
+"Northrop Grumman",
+"corp",
+"31-33",
+[]
+],
+[
+"General Dynamics",
+"corp",
+"31-33",
+[]
+],
+[
+"Honeywell",
+"corp",
+"31-33",
+[]
+],
+[
+"Caterpillar",
+"corp",
+"31-33",
+[]
+],
+[
+"Deere & Company",
+"corp",
+"31-33",
+[
+"John Deere"
+]
+],
+[
+"3M",
+"corp",
+"31-33",
+[]
+],
+[
+"Ford",
+"corp",
+"31-33",
+[]
+],
+[
+"General Motors",
+"corp",
+"31-33",
+[
+"GM"
+]
+],
+[
+"Toyota",
+"corp",
+"31-33",
+[]
+],
+[
+"Volkswagen",
+"corp",
+"31-33",
+[]
+],
+[
+"BMW",
+"corp",
+"31-33",
+[]
+],
+[
+"Mercedes-Benz",
+"corp",
+"31-33",
+[]
+],
+[
+"SpaceX",
+"corp",
+"31-33",
+[]
+],
+[
+"Rivian",
+"corp",
+"31-33",
+[]
+],
+[
+"Procter & Gamble",
+"corp",
+"31-33",
+[
+"P&G"
+]
+],
+[
+"PepsiCo",
+"corp",
+"31-33",
+[]
+],
+[
+"Coca-Cola",
+"corp",
+"31-33",
+[]
+],
+[
+"Nike",
+"corp",
+"31-33",
+[]
+],
+[
+"Unilever",
+"corp",
+"31-33",
+[]
+],
+[
+"Nestlé",
+"corp",
+"31-33",
+[
+"Nestle"
+]
+],
+[
+"L'Oréal",
+"corp",
+"31-33",
+[
+"L'Oreal"
+]
+],
+[
+"LVMH",
+"corp",
+"31-33",
+[]
+],
+[
+"Estée Lauder",
+"corp",
+"31-33",
+[
+"Estee Lauder"
+]
+],
+[
+"Mars",
+"corp",
+"31-33",
+[]
+],
+[
+"Kraft Heinz",
+"corp",
+"31-33",
+[]
+],
+[
+"Mondelez",
+"corp",
+"31-33",
+[]
+],
+[
+"Colgate-Palmolive",
+"corp",
+"31-33",
+[]
+],
+[
+"Kimberly-Clark",
+"corp",
+"31-33",
+[]
+],
+[
+"Siemens",
+"corp",
+"31-33",
+[]
+],
+[
+"Schneider Electric",
+"corp",
+"31-33",
+[]
+],
+[
+"ABB",
+"corp",
+"31-33",
+[]
+],
+[
+"Dow",
+"corp",
+"31-33",
+[]
+],
+[
+"DuPont",
+"corp",
+"31-33",
+[]
+],
+[
+"Walmart",
+"corp",
+"44-45",
+[]
+],
+[
+"Target",
+"corp",
+"44-45",
+[]
+],
+[
+"Costco",
+"corp",
+"44-45",
+[]
+],
+[
+"The Home Depot",
+"corp",
+"44-45",
+[
+"Home Depot"
+]
+],
+[
+"Lowe's",
+"corp",
+"44-45",
+[]
+],
+[
+"Best Buy",
+"corp",
+"44-45",
+[]
+],
+[
+"Kroger",
+"corp",
+"44-45",
+[]
+],
+[
+"Walgreens",
+"corp",
+"44-45",
+[]
+],
+[
+"Macy's",
+"corp",
+"44-45",
+[]
+],
+[
+"Nordstrom",
+"corp",
+"44-45",
+[]
+],
+[
+"Publix",
+"corp",
+"44-45",
+[]
+],
+[
+"Sephora",
+"corp",
+"44-45",
+[]
+],
+[
+"Ulta Beauty",
+"corp",
+"44-45",
+[]
+],
+[
+"Starbucks",
+"corp",
+"72",
+[]
+],
+[
+"McDonald's",
+"corp",
+"72",
+[]
+],
+[
+"Chipotle",
+"corp",
+"72",
+[]
+],
+[
+"Marriott",
+"corp",
+"72",
+[]
+],
+[
+"Hilton",
+"corp",
+"72",
+[]
+],
+[
+"Hyatt",
+"corp",
+"72",
+[]
+],
+[
+"Chick-fil-A",
+"corp",
+"72",
+[]
+],
+[
+"ExxonMobil",
+"corp",
+"21",
+[
+"Exxon"
+]
+],
+[
+"Chevron",
+"corp",
+"21",
+[]
+],
+[
+"Shell",
+"corp",
+"21",
+[]
+],
+[
+"BP",
+"corp",
+"21",
+[]
+],
+[
+"ConocoPhillips",
+"corp",
+"21",
+[]
+],
+[
+"TotalEnergies",
+"corp",
+"21",
+[]
+],
+[
+"Occidental Petroleum",
+"corp",
+"21",
+[
+"Oxy"
+]
+],
+[
+"NextEra Energy",
+"corp",
+"22",
+[]
+],
+[
+"Duke Energy",
+"corp",
+"22",
+[]
+],
+[
+"Southern Company",
+"corp",
+"22",
+[]
+],
+[
+"Constellation Energy",
+"corp",
+"22",
+[]
+],
+[
+"CBRE",
+"corp",
+"53",
+[]
+],
+[
+"JLL",
+"corp",
+"53",
+[
+"Jones Lang LaSalle"
+]
+],
+[
+"Cushman & Wakefield",
+"corp",
+"53",
+[]
+],
+[
+"Prologis",
+"corp",
+"53",
+[]
+],
+[
+"Simon Property Group",
+"corp",
+"53",
+[]
+],
+[
+"Related Companies",
+"corp",
+"53",
+[
+"Related"
+]
+],
+[
+"Tishman Speyer",
+"corp",
+"53",
+[]
+],
+[
+"Hines",
+"corp",
+"53",
+[]
+],
+[
+"Greystar",
+"corp",
+"53",
+[]
+],
+[
+"Vornado Realty Trust",
+"corp",
+"53",
+[
+"Vornado"
+]
+],
+[
+"BXP",
+"corp",
+"53",
+[
+"Boston Properties"
+]
+],
+[
+"Equinix",
+"corp",
+"53",
+[]
+],
+[
+"American Tower",
+"corp",
+"53",
+[]
+],
+[
+"Brookfield Properties",
+"corp",
+"53",
+[]
+],
+[
+"Blackstone Real Estate",
+"corp",
+"53",
+[]
+],
+[
+"UPS",
+"corp",
+"48-49",
+[]
+],
+[
+"FedEx",
+"corp",
+"48-49",
+[]
+],
+[
+"Delta Air Lines",
+"corp",
+"48-49",
+[
+"Delta"
+]
+],
+[
+"United Airlines",
+"corp",
+"48-49",
+[]
+],
+[
+"American Airlines",
+"corp",
+"48-49",
+[]
+],
+[
+"Southwest Airlines",
+"corp",
+"48-49",
+[]
+],
+[
+"Flexport",
+"corp",
+"48-49",
+[]
+],
+[
+"Cargill",
+"corp",
+"11",
+[]
+],
+[
+"Archer-Daniels-Midland",
+"corp",
+"11",
+[
+"ADM"
+]
+],
+[
+"Koch",
+"corp",
+"55",
+[
+"Koch Industries"
+]
+],
+[
+"Bechtel",
+"corp",
+"23",
+[]
+],
+[
+"SC Johnson",
+"corp",
+"31-33",
+[]
+],
+[
+"Anduril Industries",
+"startup",
+"51",
+[
+"Anduril"
+]
+],
+[
+"Rippling",
+"startup",
+"51",
+[]
+],
+[
+"Notion",
+"startup",
+"51",
+[]
+],
+[
+"Canva",
+"startup",
+"51",
+[]
+],
+[
+"Discord",
+"startup",
+"51",
+[]
+],
+[
+"Glean",
+"startup",
+"51",
+[]
+],
+[
+"Perplexity",
+"startup",
+"51",
+[]
+],
+[
+"Mistral AI",
+"startup",
+"51",
+[]
+],
+[
+"xAI",
+"startup",
+"51",
+[]
+],
+[
+"Cohere",
+"startup",
+"51",
+[]
+],
+[
+"Harvey",
+"startup",
+"51",
+[]
+],
+[
+"Hebbia",
+"startup",
+"51",
+[]
+],
+[
+"Sierra",
+"startup",
+"51",
+[]
+],
+[
+"Vercel",
+"startup",
+"51",
+[]
+],
+[
+"Supabase",
+"startup",
+"51",
+[]
+],
+[
+"Retool",
+"startup",
+"51",
+[]
+],
+[
+"Airtable",
+"startup",
+"51",
+[]
+],
+[
+"Gusto",
+"startup",
+"51",
+[]
+],
+[
+"Deel",
+"startup",
+"51",
+[]
+],
+[
+"Faire",
+"startup",
+"51",
+[]
+],
+[
+"Wiz",
+"startup",
+"51",
+[]
+],
+[
+"Celonis",
+"startup",
+"51",
+[]
+],
+[
+"Anysphere",
+"startup",
+"51",
+[
+"Cursor"
+]
+],
+[
+"Cognition",
+"startup",
+"51",
+[]
+],
+[
+"Character.AI",
+"startup",
+"51",
+[]
+],
+[
+"Runway",
+"startup",
+"51",
+[]
+],
+[
+"ElevenLabs",
+"startup",
+"51",
+[]
+],
+[
+"Hugging Face",
+"startup",
+"51",
+[]
+],
+[
+"Lambda",
+"startup",
+"51",
+[]
+],
+[
+"Cerebras",
+"startup",
+"51",
+[]
+],
+[
+"Groq",
+"startup",
+"51",
+[]
+],
+[
+"Applied Intuition",
+"startup",
+"51",
+[]
+],
+[
+"Shield AI",
+"startup",
+"51",
+[]
+],
+[
+"Saronic",
+"startup",
+"51",
+[]
+],
+[
+"Linear",
+"startup",
+"51",
+[]
+],
+[
+"Clay",
+"startup",
+"51",
+[]
+],
+[
+"Mercor",
+"startup",
+"51",
+[]
+],
+[
+"Physical Intelligence",
+"startup",
+"51",
+[]
+],
+[
+"Figure AI",
+"startup",
+"51",
+[
+"Figure"
+]
+],
+[
+"Skild AI",
+"startup",
+"51",
+[]
+],
+[
+"Safe Superintelligence",
+"startup",
+"51",
+[
+"SSI"
+]
+],
+[
+"Thinking Machines Lab",
+"startup",
+"51",
+[]
+],
+[
+"Replit",
+"startup",
+"51",
+[]
+],
+[
+"Lovable",
+"startup",
+"51",
+[]
+],
+[
+"Decagon",
+"startup",
+"51",
+[]
+],
+[
+"Abridge",
+"startup",
+"51",
+[]
+],
+[
+"Zocdoc",
+"startup",
+"51",
+[]
+],
+[
+"Ro",
+"startup",
+"51",
+[]
+],
+[
+"Hims & Hers",
+"corp",
+"62",
+[]
+],
+[
+"Oscar Health",
+"corp",
+"52",
+[]
+],
+[
+"Tempus AI",
+"corp",
+"62",
+[
+"Tempus"
+]
+],
+[
+"Benchling",
+"startup",
+"51",
+[]
+],
+[
+"Navan",
+"startup",
+"51",
+[]
+],
+[
+"Chainguard",
+"startup",
+"51",
+[]
+],
+[
+"U.S. Department of State",
+"gov",
+"92",
+[
+"State Department"
+]
+],
+[
+"U.S. Department of Defense",
+"gov",
+"92",
+[
+"Department of Defense",
+"DoD",
+"Pentagon"
+]
+],
+[
+"U.S. Department of Justice",
+"gov",
+"92",
+[
+"DOJ"
+]
+],
+[
+"U.S. Department of Commerce",
+"gov",
+"92",
+[]
+],
+[
+"U.S. Department of Energy",
+"gov",
+"92",
+[
+"DOE"
+]
+],
+[
+"U.S. Department of Health and Human Services",
+"gov",
+"92",
+[
+"HHS"
+]
+],
+[
+"U.S. Department of Education",
+"gov",
+"92",
+[]
+],
+[
+"Office of Management and Budget",
+"gov",
+"92",
+[
+"OMB"
+]
+],
+[
+"Council of Economic Advisers",
+"gov",
+"92",
+[
+"CEA"
+]
+],
+[
+"Congressional Budget Office",
+"gov",
+"92",
+[
+"CBO"
+]
+],
+[
+"Government Accountability Office",
+"gov",
+"92",
+[
+"GAO"
+]
+],
+[
+"Federal Reserve Bank of New York",
+"gov",
+"92",
+[
+"New York Fed"
+]
+],
+[
+"Federal Reserve Bank of Chicago",
+"gov",
+"92",
+[
+"Chicago Fed"
+]
+],
+[
+"Federal Reserve Bank of San Francisco",
+"gov",
+"92",
+[
+"San Francisco Fed"
+]
+],
+[
+"Federal Deposit Insurance Corporation",
+"gov",
+"92",
+[
+"FDIC"
+]
+],
+[
+"Office of the Comptroller of the Currency",
+"gov",
+"92",
+[
+"OCC"
+]
+],
+[
+"Consumer Financial Protection Bureau",
+"gov",
+"92",
+[
+"CFPB"
+]
+],
+[
+"Commodity Futures Trading Commission",
+"gov",
+"92",
+[
+"CFTC"
+]
+],
+[
+"Federal Trade Commission",
+"gov",
+"92",
+[
+"FTC"
+]
+],
+[
+"U.S. Senate",
+"gov",
+"92",
+[
+"Senate"
+]
+],
+[
+"U.S. House of Representatives",
+"gov",
+"92",
+[
+"House of Representatives"
+]
+],
+[
+"The White House",
+"gov",
+"92",
+[
+"White House"
+]
+],
+[
+"Central Intelligence Agency",
+"gov",
+"92",
+[
+"CIA"
+]
+],
+[
+"NASA",
+"gov",
+"92",
+[]
+],
+[
+"National Institutes of Health",
+"gov",
+"92",
+[
+"NIH"
+]
+],
+[
+"Peace Corps",
+"gov",
+"92",
+[]
+],
+[
+"U.S. Army",
+"gov",
+"92",
+[
+"Army"
+]
+],
+[
+"U.S. Navy",
+"gov",
+"92",
+[
+"Navy"
+]
+],
+[
+"U.S. Air Force",
+"gov",
+"92",
+[
+"Air Force"
+]
+],
+[
+"U.S. Marine Corps",
+"gov",
+"92",
+[
+"Marine Corps"
+]
+],
+[
+"Bank of England",
+"gov",
+"92",
+[]
+],
+[
+"European Central Bank",
+"gov",
+"92",
+[
+"ECB"
+]
+],
+[
+"Bank for International Settlements",
+"gov",
+"92",
+[
+"BIS"
+]
+],
+[
+"OECD",
+"gov",
+"92",
+[]
+],
+[
+"United Nations",
+"gov",
+"92",
+[
+"UN"
+]
+],
+[
+"World Health Organization",
+"gov",
+"92",
+[
+"WHO"
+]
+],
+[
+"Inter-American Development Bank",
+"gov",
+"92",
+[
+"IDB"
+]
+],
+[
+"Asian Development Bank",
+"gov",
+"92",
+[
+"ADB"
+]
+],
+[
+"European Bank for Reconstruction and Development",
+"gov",
+"92",
+[
+"EBRD"
+]
+],
+[
+"City of New York",
+"gov",
+"92",
+[
+"NYC Government"
+]
+],
+[
+"U.S. Department of Homeland Security",
+"gov",
+"92",
+[
+"DHS"
+]
+],
+[
+"Internal Revenue Service",
+"gov",
+"92",
+[
+"IRS"
+]
+],
+[
+"Gates Foundation",
+"nonprofit",
+"81",
+[
+"Bill & Melinda Gates Foundation"
+]
+],
+[
+"Ford Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Rockefeller Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Wellcome Trust",
+"nonprofit",
+"81",
+[
+"Wellcome"
+]
+],
+[
+"Brookings Institution",
+"nonprofit",
+"81",
+[
+"Brookings"
+]
+],
+[
+"American Enterprise Institute",
+"nonprofit",
+"81",
+[
+"AEI"
+]
+],
+[
+"Council on Foreign Relations",
+"nonprofit",
+"81",
+[
+"CFR"
+]
+],
+[
+"Peterson Institute for International Economics",
+"nonprofit",
+"81",
+[
+"PIIE"
+]
+],
+[
+"RAND Corporation",
+"nonprofit",
+"81",
+[
+"RAND"
+]
+],
+[
+"Urban Institute",
+"nonprofit",
+"81",
+[]
+],
+[
+"Heritage Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Cato Institute",
+"nonprofit",
+"81",
+[]
+],
+[
+"Teach For America",
+"nonprofit",
+"81",
+[
+"TFA"
+]
+],
+[
+"Endeavor",
+"nonprofit",
+"81",
+[]
+],
+[
+"Kiva",
+"nonprofit",
+"81",
+[]
+],
+[
+"GiveWell",
+"nonprofit",
+"81",
+[]
+],
+[
+"Robin Hood Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Partners In Health",
+"nonprofit",
+"81",
+[]
+],
+[
+"Doctors Without Borders",
+"nonprofit",
+"81",
+[
+"MSF"
+]
+],
+[
+"American Red Cross",
+"nonprofit",
+"81",
+[]
+],
+[
+"Khan Academy",
+"nonprofit",
+"81",
+[]
+],
+[
+"Wikimedia Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Mozilla Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Bloomberg Philanthropies",
+"nonprofit",
+"81",
+[]
+],
+[
+"Clinton Foundation",
+"nonprofit",
+"81",
+[]
+],
+[
+"Center for American Progress",
+"nonprofit",
+"81",
+[]
+],
+[
+"Hoover Institution",
+"nonprofit",
+"81",
+[]
+],
+[
+"Aspen Institute",
+"nonprofit",
+"81",
+[]
+],
+[
+"National Bureau of Economic Research",
+"nonprofit",
+"81",
+[
+"NBER"
+]
+],
+[
+"Kaiser Permanente",
+"nonprofit",
+"62",
+[]
+],
+[
+"Mayo Clinic",
+"nonprofit",
+"62",
+[]
+],
+[
+"Cleveland Clinic",
+"nonprofit",
+"62",
+[]
+],
+[
+"Johns Hopkins Medicine",
+"nonprofit",
+"62",
+[]
+],
+[
+"Massachusetts General Hospital",
+"nonprofit",
+"62",
+[
+"Mass General"
+]
+],
+[
+"NewYork-Presbyterian",
+"nonprofit",
+"62",
+[]
+],
+[
+"Memorial Sloan Kettering Cancer Center",
+"nonprofit",
+"62",
+[
+"MSK"
+]
+],
+[
+"Mount Sinai Health System",
+"nonprofit",
+"62",
+[
+"Mount Sinai"
+]
+],
+[
+"NYU Langone Health",
+"nonprofit",
+"62",
+[
+"NYU Langone"
+]
+],
+[
+"Stanford Health Care",
+"nonprofit",
+"62",
+[]
+],
+[
+"Yale Investments Office",
+"other",
+"52",
+[]
+],
+[
+"Harvard Management Company",
+"other",
+"52",
+[
+"HMC"
+]
+],
+[
+"Stanford Management Company",
+"other",
+"52",
+[]
+],
+[
+"Princeton University Investment Company",
+"other",
+"52",
+[
+"PRINCO"
+]
+],
+[
+"MIT Investment Management Company",
+"other",
+"52",
+[
+"MITIMCo"
+]
+],
+[
+"CalPERS",
+"other",
+"52",
+[]
+],
+[
+"CalSTRS",
+"other",
+"52",
+[]
+],
+[
+"New York State Common Retirement Fund",
+"other",
+"52",
+[]
+],
+[
+"Teacher Retirement System of Texas",
+"other",
+"52",
+[
+"TRS Texas"
+]
+]
+]
+}

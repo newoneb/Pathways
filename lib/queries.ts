@@ -15,7 +15,7 @@ import {
   type CountBand,
   type SafeDistribution,
 } from "./privacy";
-import { GPA_BANDS, ORG_TYPE_LABELS, OUTCOME_LABELS, type OrgType, type Outcome } from "./taxonomy";
+import { countryName, GPA_BANDS, naicsLabel, ORG_TYPE_LABELS, OUTCOME_LABELS, type OrgType, type Outcome } from "./taxonomy";
 
 export type Labeled<T> = T & { label: string };
 export type LabeledDistribution =
@@ -68,14 +68,23 @@ async function destinationsFrom(db: Db, from: string): Promise<{ dist: LabeledDi
 // ---------------------------------------------------------------------------------------------
 // F2: /exits/[org]/[group?]
 // ---------------------------------------------------------------------------------------------
+/** One line of plain facts about an org from the directory: type, industry, place, ticker. */
+export function orgDateline(org: { type: string; naics2: string | null; city: string | null; state: string | null; country: string | null; ticker: string | null }): string[] {
+  const place = [org.city, org.state ?? (org.country && org.country !== "US" ? countryName(org.country) : null)].filter(Boolean).join(", ");
+  return [ORG_TYPE_LABELS[org.type as OrgType], org.naics2 ? naicsLabel(org.naics2) : null, place || null, org.ticker ? `Ticker ${org.ticker}` : null].filter(
+    (x, i, a): x is string => Boolean(x) && a.indexOf(x) === i,
+  );
+}
+
 export type ExitsView =
   | { status: "not_found" }
-  | { status: "rolled_up"; orgName: string; orgType: string; orgTypeLabel: string; groupName?: string }
+  | { status: "rolled_up"; orgName: string; orgType: string; orgTypeLabel: string; groupName?: string; dateline: string[] }
   | {
       status: "ok";
       orgName: string;
       orgSlug: string;
       orgTypeLabel: string;
+      dateline: string[];
       groupName?: string;
       groups: { name: string; slug: string }[];
       summary: NodeSummary;
@@ -95,7 +104,7 @@ export async function getExits(db: Db, orgSlug: string, groupSlug?: string): Pro
   const node = group ? groupNode(org.type, org.id, group.id) : orgNode(org.type, org.id);
   const summary = await nodeSummary(db, node);
   // No node row means the org (or group) has fewer than 15 verified profiles and was rolled up (§14.5).
-  if (!summary) return { status: "rolled_up", orgName: org.name, orgType: org.type, orgTypeLabel: typeLabel, groupName: group?.name };
+  if (!summary) return { status: "rolled_up", orgName: org.name, orgType: org.type, orgTypeLabel: typeLabel, groupName: group?.name, dateline: orgDateline(org) };
 
   const groupRows = await db.select({ id: t.orgGroups.id, name: t.orgGroups.name, slug: t.orgGroups.slug }).from(t.orgGroups).where(eq(t.orgGroups.orgId, org.id)).orderBy(asc(t.orgGroups.name));
   const shownGroups = groupRows.length
@@ -109,6 +118,7 @@ export async function getExits(db: Db, orgSlug: string, groupSlug?: string): Pro
     orgName: org.name,
     orgSlug: org.slug,
     orgTypeLabel: typeLabel,
+    dateline: orgDateline(org),
     groupName: group?.name,
     groups: groupRows.filter((g) => shownGroups.has(groupNode(org.type, org.id, g.id))).map((g) => ({ name: g.name, slug: g.slug })),
     summary,
@@ -227,7 +237,7 @@ export type SchoolView =
   | { status: "not_found" }
   | {
       status: "ok";
-      school: { id: number; name: string; slug: string; state: string | null; opeid: string | null };
+      school: { id: number; name: string; slug: string; state: string | null; city: string | null; country: string; website: string | null; opeid: string | null };
       paths: ReturnType<typeof publicCount>;
       rank: number | null;
       rankedSchools: number;
@@ -235,7 +245,10 @@ export type SchoolView =
     };
 
 export async function getSchool(db: Db, slug: string): Promise<SchoolView> {
-  const [school] = await db.select({ id: t.schools.id, name: t.schools.name, slug: t.schools.slug, state: t.schools.state, opeid: t.schools.opeid }).from(t.schools).where(eq(t.schools.slug, slug));
+  const [school] = await db
+    .select({ id: t.schools.id, name: t.schools.name, slug: t.schools.slug, state: t.schools.state, city: t.schools.city, country: t.schools.country, website: t.schools.website, opeid: t.schools.opeid })
+    .from(t.schools)
+    .where(eq(t.schools.slug, slug));
   if (!school) return { status: "not_found" };
   const [stats] = await db.select().from(t.schoolStatsAgg).where(eq(t.schoolStatsAgg.schoolId, school.id));
   const [{ ranked }] = await db.select({ ranked: sql<number>`count(*)::int` }).from(t.schoolStatsAgg).where(isNotNull(t.schoolStatsAgg.rank));
@@ -316,3 +329,16 @@ export async function trackOptions(db: Db) {
 }
 
 export { SUPPRESSED_MESSAGE, roleNode };
+
+/** Live directory sizes for the home page. */
+export async function directoryCounts(db: Db): Promise<{ orgs: number; schools: number }> {
+  const [o] = await db.select({ n: sql<number>`count(*)::int` }).from(t.orgs).where(ne(t.orgs.slug, "pending-review"));
+  const [s] = await db.select({ n: sql<number>`count(*)::int` }).from(t.schools);
+  return { orgs: Number(o.n), schools: Number(s.n) };
+}
+
+/** Firms named on the home page, in the order given, when they exist. */
+export async function orgsByName(db: Db, names: string[]): Promise<{ name: string; slug: string }[]> {
+  const rows = await db.select({ name: t.orgs.name, slug: t.orgs.slug }).from(t.orgs).where(inArray(t.orgs.name, names));
+  return names.map((n) => rows.find((r) => r.name === n)).filter((r): r is { name: string; slug: string } => Boolean(r));
+}

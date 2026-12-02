@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHead } from "@/components/ExitsView";
 import { getDb } from "@/lib/db";
 import { howToBecomeTargets } from "@/lib/queries";
 
@@ -9,18 +10,25 @@ export default async function HowToBecomeIndex() {
   const targets = await howToBecomeTargets(await getDb());
   return (
     <div>
-      <h1 className="text-4xl font-semibold">How people actually got there</h1>
-      <p className="mt-2 text-muted">Pick an end state. We show the routes real people took, each one taken by at least 5 verified people.</p>
-      <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-        {targets.map((t) => (
-          <li key={t.slug}>
-            <Link href={`/how-to-become/${t.slug}`} className="block rounded-lg border border-rule bg-card px-4 py-3 font-medium hover:border-accent">
-              {t.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {targets.length === 0 ? <p className="mt-6 text-sm text-muted">Not enough data yet.</p> : null}
+      <PageHead title="How people actually got there">
+        <p className="standfirst mt-4">Pick a role. You&apos;ll see the routes real people took into it, each one taken by at least five verified people.</p>
+      </PageHead>
+      <section className="mt-12">
+        <h2 className="section-head">Roles with published routes</h2>
+        {targets.length === 0 ? (
+          <p className="empty mt-4">Not enough data yet.</p>
+        ) : (
+          <ul className="mt-2 columns-1 gap-x-10 sm:columns-2 lg:columns-3">
+            {targets.map((t) => (
+              <li key={t.slug} className="break-inside-avoid border-b border-rule">
+                <Link href={`/how-to-become/${t.slug}`} className="flex min-h-12 items-center no-underline hover:text-accent-ink hover:underline">
+                  {t.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

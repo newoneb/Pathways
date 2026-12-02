@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CensusPanel } from "@/components/CensusPanel";
-import { Suppressed } from "@/components/Distribution";
+import { Ref, Suppressed } from "@/components/Distribution";
+import { PageHead } from "@/components/ExitsView";
 import { MatchForm } from "@/components/MatchForm";
 import { pseoIndustriesForSchool } from "@/lib/census";
 import { getDb } from "@/lib/db";
@@ -19,18 +20,21 @@ type SP = { school?: string; major?: string; gpa?: string; interests?: string; y
 
 function EstimateRow({ label, sub, e }: { label: string; sub?: string; e: Estimate }) {
   return (
-    <li className="py-2">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
+    <li className="border-b border-rule py-3">
+      <div className="flex items-baseline justify-between gap-4">
         <span className="font-medium">
-          {label} {sub ? <span className="font-normal text-muted">· {sub}</span> : null}
+          {label} {sub ? <span className="font-normal text-ink-2">{sub}</span> : null}
         </span>
-        <span className="shrink-0 tabular-nums">
-          {e.pct}% <span className="text-xs text-muted">({e.lo}–{e.hi}%)</span>
+        <span className="tabular shrink-0 text-right">
+          <span className="font-semibold">{e.pct}%</span>{" "}
+          <span className="text-sm text-ink-2">
+            {e.lo}–{e.hi}%
+          </span>
         </span>
       </div>
-      <div className="relative mt-1 h-2 w-full rounded-full bg-rule/60" aria-hidden>
-        <div className="absolute h-2 rounded-full bg-accent/25" style={{ left: `${e.lo}%`, width: `${Math.max(1, e.hi - e.lo)}%` }} />
-        <div className="absolute h-2 w-1 rounded-full bg-accent" style={{ left: `calc(${e.pct}% - 2px)` }} />
+      <div className="relative mt-2 h-2 w-full bg-[#e9eae4]" aria-hidden>
+        <div className="absolute inset-y-0 bg-accent/30" style={{ left: `${e.lo}%`, width: `${Math.max(1, e.hi - e.lo)}%` }} />
+        <div className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `calc(${e.pct}% - 1px)` }} />
       </div>
     </li>
   );
@@ -60,68 +64,83 @@ export default async function MatchPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <h1 className="text-4xl font-semibold">People like you</h1>
-      <p className="mt-2 text-muted">Enter your profile. We find the 50 most similar people who shared their paths and show what happened to them, with an honest range around each number.</p>
-      <div className="mt-6">
-        <MatchForm
-          defaults={{ school: { id: school?.id ?? null, label: school?.name ?? "" }, major, gpa: gpa || "3.4-3.69", interests, year, track: track?.slug ?? "" }}
-          tracks={tracks}
-        />
-      </div>
-
-      {result?.status === "suppressed" ? (
-        <div className="mt-8">
-          <Suppressed message={`${result.message} (Too few similar verified paths to give honest odds.)`} />
-          {pseo ? (
-            <CensusPanel
-              title={`Meanwhile: where ${school!.name} ${CIP2[major]} graduates work one year out`}
-              note={`Industry-level, graduation cohort starting ${pseo.cohort}.`}
-              items={pseo.items}
-              source={pseo.source}
-            />
-          ) : null}
+      <PageHead title="People like you">
+        <p className="standfirst mt-4">
+          Enter your profile. Exits finds the 50 most similar people who shared their paths and shows what happened to them, with an honest range around each number.
+        </p>
+      </PageHead>
+      <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div>
+          <MatchForm
+            defaults={{ school: { id: school?.id ?? null, label: school?.name ?? "" }, major, gpa: gpa || "3.4-3.69", interests, year, track: track?.slug ?? "" }}
+            tracks={tracks}
+          />
         </div>
-      ) : null}
 
-      {result?.status === "ok" ? (
-        <div className="mt-8 space-y-8">
-          <p className="text-sm text-muted">
-            Based on the 50 most similar profiles ({result.basis.replace("-", "–")} verified people; effective sample size {result.nEff}). Ranges are 80% intervals, shrunk toward the
-            overall picture when data is thin.
-          </p>
-          {track && result.outcomes.length ? (
-            <section>
-              <h2 className="text-2xl font-semibold">How {track.name} recruiting went for people like you</h2>
-              <ul className="mt-2 divide-y divide-rule/70">
-                {result.outcomes.map((e) => (
-                  <EstimateRow key={e.key} label={OUTCOME_LABELS[e.key as Outcome] ?? e.key} e={e} />
-                ))}
-              </ul>
-            </section>
+        <div className="min-w-0">
+          {!result ? (
+            <div className="empty">Fill in your profile and press “Show outcomes”. Nothing you enter here is stored.</div>
           ) : null}
-          <section>
-            <h2 className="text-2xl font-semibold">Where they ended up</h2>
-            <ul className="mt-2 divide-y divide-rule/70">
-              {(full ? result.destinations : result.destinations.slice(0, 3)).map((e) => (
-                <EstimateRow key={e.key} label={roleNodeLabel(e.key)} sub={roleNodeSubLabel(e.key)} e={e} />
-              ))}
-            </ul>
-            {!full && result.destinations.length > 3 ? (
-              <p className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
-                {result.destinations.length - 3} more outcomes hidden.{" "}
-                <Link href="/submit" className="font-medium text-accent underline">Add your path to unlock the full breakdown</Link>.
+
+          {result?.status === "suppressed" ? (
+            <div>
+              <Suppressed message={`${result.message} (Too few similar verified paths to give honest odds.)`} />
+              {pseo ? (
+                <CensusPanel
+                  title={`Meanwhile: where ${school!.name} ${CIP2[major]} graduates work one year out`}
+                  note={`Industry-level, graduation cohort starting ${pseo.cohort}.`}
+                  items={pseo.items}
+                  source={pseo.source}
+                />
+              ) : null}
+            </div>
+          ) : null}
+
+          {result?.status === "ok" ? (
+            <div className="space-y-12">
+              {track && result.outcomes.length ? (
+                <section>
+                  <h2 className="section-head">How {track.name} recruiting went for people like you</h2>
+                  <ul className="mt-2">
+                    {result.outcomes.map((e) => (
+                      <EstimateRow key={e.key} label={OUTCOME_LABELS[e.key as Outcome] ?? e.key} e={e} />
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              <section>
+                <h2 className="section-head">Where they ended up</h2>
+                <ul className="mt-2">
+                  {(full ? result.destinations : result.destinations.slice(0, 3)).map((e) => (
+                    <EstimateRow key={e.key} label={roleNodeLabel(e.key)} sub={roleNodeSubLabel(e.key)} e={e} />
+                  ))}
+                </ul>
+                {!full && result.destinations.length > 3 ? (
+                  <p className="lock mt-4">
+                    {result.destinations.length - 3} more outcomes hidden.{" "}
+                    <Link href="/submit" className="font-semibold text-accent-ink underline">
+                      Add your path to unlock the full breakdown
+                    </Link>
+                    .
+                  </p>
+                ) : null}
+              </section>
+              <p className="note">
+                Based on the 50 most similar profiles ({result.basis.replace("-", "–")} verified people
+                <Ref n={1} />; effective sample size {result.nEff}). Ranges are 80% intervals, pulled toward the overall picture when data is thin. The line marks
+                the estimate.
               </p>
-            ) : null}
-          </section>
-          {share ? (
-            <p>
-              <Link href={`/share?d=${share}`} className="inline-block rounded-md border border-accent px-4 py-2 text-sm font-medium text-accent no-underline">
-                Share “People with my profile end up in…”
-              </Link>
-            </p>
+              {share ? (
+                <p>
+                  <Link href={`/share?d=${share}`} className="btn">
+                    Share “People with my profile end up in…”
+                  </Link>
+                </p>
+              ) : null}
+            </div>
           ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

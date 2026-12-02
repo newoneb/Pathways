@@ -90,3 +90,14 @@ All test contracts were checked against throwaway reference implementations in C
 
 **Status at end of Phase 8:** 126 Vitest tests and 5 Playwright tests pass; `tsc` clean; `next build` OK
 (27 routes). All 66 sitemap pages render without errors against Postgres. Not deployed: waiting for Eli.
+
+## Round 2: directory data and redesign (Eli's request, Dec 1)
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| R2.1 | Migration `0001`: school country, city, website, domains, IPEDS id, source; org source, external id, ticker, location; `data_imports`; trigram indexes | PASS | L3 | |
+| R2.2 | 10,255 world universities (Hipo, MIT) and 964 curated firms, seeded idempotently | PASS | L3 | D-035 |
+| R2.3 | SEC, FDIC and IPEDS importers, run monthly in the Netlify build, never fatal | PASS (fixtures) | L3 | first live run on the next deploy; D-036 |
+| R2.4 | Search and name matching with 12K+ entries: curated first, indexed, countries labeled | PASS | L3 | |
+| R2.5 | Redesign: data-desk system, self-hosted fonts, every page and component | PASS | L3 | screenshots at 1440 and 390; D-037, D-038 |
+| R2.6 | Checks | PASS | L3 | 144 Vitest, 5 Playwright on PGlite and Postgres 16, 66 pages crawled, mobile lab metrics good |

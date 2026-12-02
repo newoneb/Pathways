@@ -1,18 +1,30 @@
 import Link from "next/link";
 
+const SECTIONS = [
+  { href: "/plan-b", label: "Plan B" },
+  { href: "/how-to-become", label: "How to become" },
+  { href: "/match", label: "People like you" },
+];
+
 export function Header() {
   return (
-    <header className="border-b border-rule bg-paper/95">
-      <nav className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm sm:px-6" aria-label="Main">
-        <Link href="/" className="mr-auto font-serif text-xl font-semibold tracking-tight text-ink no-underline">
+    <header className="border-b border-ink bg-paper">
+      <nav className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-3 sm:py-4" aria-label="Main">
+        <Link href="/" className="mr-auto font-serif text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-ink no-underline">
           Exits
         </Link>
-        <Link href="/submit" className="rounded-full bg-accent px-3 py-1.5 font-medium text-white hover:opacity-90 sm:order-last">Add your path</Link>
-        <div className="flex w-full gap-5 sm:w-auto">
-          <Link href="/plan-b" className="text-muted hover:text-ink">Plan B</Link>
-          <Link href="/how-to-become" className="text-muted hover:text-ink">How to become</Link>
-          <Link href="/match" className="text-muted hover:text-ink">People like you</Link>
-        </div>
+        <Link href="/submit" className="btn sm:order-last">
+          Add your path
+        </Link>
+        <ul className="-mx-2 flex w-full gap-1 overflow-x-auto text-[0.9375rem] sm:mx-0 sm:w-auto sm:gap-5">
+          {SECTIONS.map((s) => (
+            <li key={s.href}>
+              <Link href={s.href} className="flex min-h-11 items-center whitespace-nowrap px-2 text-ink-2 no-underline hover:text-ink sm:px-0">
+                {s.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
     </header>
   );

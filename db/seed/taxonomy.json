@@ -113,7 +113,7 @@
     ["American Securities", "pe", "52", "pe", []],
     ["Stone Point Capital", "pe", "52", "pe", []],
     ["Onex", "pe", "52", "pe", []],
-    ["Blue Owl", "pe", "52", "pe", []],
+    ["Blue Owl", "pe", "52", "pe", ["Owl Rock"]],
     ["Golub Capital", "pe", "52", "pe", []],
     ["TA Associates", "pe", "52", "pe", []],
     ["Summit Partners", "pe", "52", "pe", []],

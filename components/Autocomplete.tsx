@@ -15,6 +15,7 @@ export function Autocomplete({
   label,
   name,
   required,
+  large = false,
 }: {
   kinds: string;
   value: Choice;
@@ -25,6 +26,7 @@ export function Autocomplete({
   label: string;
   name?: string;
   required?: boolean;
+  large?: boolean;
 }) {
   const [hits, setHits] = useState<Hit[]>([]);
   const [open, setOpen] = useState(false);
@@ -52,11 +54,11 @@ export function Autocomplete({
   };
 
   return (
-    <label className="block text-sm">
-      <span className="font-medium">{label}</span>
-      <div className="relative mt-1">
+    <label className="block">
+      <span className="label">{label}</span>
+      <div className="relative">
         <input
-          className="w-full rounded-md border border-rule bg-card px-3 py-2"
+          className={`field${large ? " sm:min-h-14 sm:text-lg" : ""}`}
           value={value.label}
           placeholder={placeholder}
           required={required}
@@ -85,25 +87,26 @@ export function Autocomplete({
         />
         {name ? <input type="hidden" name={name} value={value.id ?? ""} /> : null}
         {open && hits.length > 0 ? (
-          <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-rule bg-card shadow-lg">
+          <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-auto border border-ink bg-card shadow-[0_8px_24px_-8px_rgba(18,20,22,0.25)]">
             {hits.map((h, i) => (
               <li
                 key={`${h.kind}-${h.id}`}
                 role="option"
                 aria-selected={i === active}
-                className={`cursor-pointer px-3 py-2 ${i === active ? "bg-accent-soft" : ""}`}
+                className={`flex cursor-pointer items-baseline justify-between gap-3 border-b border-rule px-3 py-2.5 last:border-b-0 ${i === active ? "bg-accent-tint" : ""}`}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   pick(h);
                 }}
               >
-                <span className="font-medium">{h.label}</span> <span className="text-xs text-muted">{h.sub}</span>
+                <span className="font-medium">{h.label}</span>
+                <span className="shrink-0 text-xs text-ink-2">{h.sub}</span>
               </li>
             ))}
           </ul>
         ) : null}
       </div>
-      {allowFreeText && value.label && value.id === null ? <span className="mt-1 block text-xs text-muted">Not in our list yet. We&apos;ll match it for you.</span> : null}
+      {allowFreeText && value.label && value.id === null ? <span className="note mt-1 block">Not in the list yet. We&apos;ll match it for you.</span> : null}
     </label>
   );
 }

@@ -16,8 +16,9 @@ async function candidatesFor(db: Db, kind: Kind, raw: string, orgId?: number) {
   const q = raw.trim();
   const result =
     kind === "org"
-      ? await db.execute(sql`select id, name as label, greatest(similarity(name, ${q}), coalesce((select max(similarity(a, ${q})) from unnest(aliases) a), 0)) as score
-          from orgs where slug <> 'pending-review' order by score desc limit 6`)
+      ? await db.execute(sql`select id, name as label,
+            least(1, greatest(similarity(name, ${q}), coalesce((select max(similarity(a, ${q})) from unnest(aliases) a), 0)) + case when source = 'curated' then 0.05 else 0 end) as score
+          from orgs where slug <> 'pending-review' and (source = 'curated' or name % ${q}) order by score desc, (source = 'curated') desc limit 6`)
       : kind === "role"
         ? await db.execute(sql`select id, name as label, similarity(name, ${q}) as score from roles where slug <> 'pending-review' order by score desc limit 6`)
         : await db.execute(sql`select id, name as label, similarity(name, ${q}) as score from org_groups where org_id = ${orgId ?? -1} order by score desc limit 6`);

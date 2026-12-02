@@ -9,11 +9,12 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Production deploys bring the database schema and the curated taxonomy up to date first.
-# Both steps are idempotent. Deploy previews only build (point them at a separate DATABASE_URL
-# if a preview includes schema changes).
+# Production deploys bring the database up to date first: schema, curated taxonomy and firms,
+# the world universities list, then (monthly) the official SEC, FDIC and IPEDS lists. Every step
+# is idempotent, and a failed official download never fails the deploy. Deploy previews only
+# build (point them at a separate DATABASE_URL if a preview includes schema changes).
 [context.production]
-  command = "npm run db:migrate && npm run db:seed && npm run build"
+  command = "npm run db:migrate && npm run db:seed && npm run db:import && npm run build"
 
 [functions]
   node_bundler = "esbuild"

@@ -24,7 +24,7 @@ export default async function GroupExitsPage({ params }: Props) {
   const db = await getDb();
   const view = await getExits(db, org, group);
   if (view.status === "not_found") notFound();
-  if (view.status === "rolled_up") return <RolledUp orgName={view.orgName} orgTypeLabel={view.orgTypeLabel} groupName={view.groupName} />;
+  if (view.status === "rolled_up") return <RolledUp orgName={view.orgName} orgTypeLabel={view.orgTypeLabel} groupName={view.groupName} dateline={view.dateline} />;
   const full = await hasFullAccess();
   if (!full) await countEvent(db, "wall_view");
   return <ExitsBody view={view} full={full} census={null} />;

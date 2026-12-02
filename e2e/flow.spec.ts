@@ -46,7 +46,7 @@ test("a visitor submits a path in one flow, verifies, and unlocks full views", a
   await page.goto("/submit");
   await page.getByLabel("Email").fill(`e2e-${Date.now()}@uchicago.edu`);
   await page.getByRole("combobox", { name: "School" }).fill("University of Chi");
-  await page.getByRole("option", { name: /University of Chicago/ }).click();
+  await page.getByRole("option", { name: /University of Chicago/ }).first().click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await page.getByText("3.7–3.89").click();
@@ -54,9 +54,9 @@ test("a visitor submits a path in one flow, verifies, and unlocks full views", a
   await page.getByRole("button", { name: "Continue" }).click();
 
   await page.getByRole("combobox", { name: "Organization" }).fill("Goldman");
-  await page.getByRole("option", { name: /Goldman Sachs/ }).click();
+  await page.getByRole("option", { name: /Goldman Sachs/ }).first().click();
   await page.getByRole("combobox", { name: "Role" }).fill("Investment Banking Ana");
-  await page.getByRole("option", { name: /Investment Banking Analyst/ }).click();
+  await page.getByRole("option", { name: /Investment Banking Analyst/ }).first().click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await page.getByLabel("I tried for").selectOption({ label: "Investment Banking" });

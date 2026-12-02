@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/ExitsView";
 import { LoginForm } from "@/components/LoginForm";
 
 export const metadata = { title: "Sign in", robots: { index: false } };
@@ -6,10 +7,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   return (
     <div className="max-w-md">
-      <h1 className="text-3xl font-semibold">Sign in</h1>
-      <p className="mt-2 text-sm text-muted">No passwords. We email you a one-time link.</p>
-      {error === "expired" ? <p className="mt-3 rounded-md bg-warm-soft p-3 text-sm text-warm">That link expired or was already used. Request a new one.</p> : null}
-      <div className="mt-5">
+      <PageHead title="Sign in">
+        <p className="standfirst mt-3">No passwords. Exits emails you a one-time link.</p>
+      </PageHead>
+      {error === "expired" ? (
+        <p className="mt-6 border border-alert bg-alert-tint p-3 text-alert" role="alert">
+          That link expired or was already used. Request a new one.
+        </p>
+      ) : null}
+      <div className="mt-8 border-t-2 border-ink pt-5">
         <LoginForm />
       </div>
     </div>

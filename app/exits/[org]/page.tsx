@@ -33,12 +33,12 @@ export default async function OrgExitsPage({ params }: Props) {
     const category = await getTypeExits(db, view.orgType);
     return (
       <>
-        <RolledUp orgName={view.orgName} orgTypeLabel={view.orgTypeLabel} />
+        <RolledUp orgName={view.orgName} orgTypeLabel={view.orgTypeLabel} dateline={view.dateline} />
         {category ? (
-          <section className="mt-8">
-            <h2 className="text-2xl font-semibold">Where people go after any {view.orgTypeLabel.toLowerCase()}</h2>
-            <div className="mt-3">
-              <Distribution dist={category.destinations} limit={full ? undefined : 3} />
+          <section className="mt-12 max-w-3xl">
+            <h2 className="section-head">Where people go after any {view.orgTypeLabel.toLowerCase()}</h2>
+            <div className="mt-4">
+              <Distribution dist={category.destinations} limit={full ? undefined : 3} caption={`Next roles after any ${view.orgTypeLabel.toLowerCase()}`} />
             </div>
           </section>
         ) : null}

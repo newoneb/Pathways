@@ -88,3 +88,21 @@ Next.js runs on Netlify's Next.js runtime. Postgres comes via `DATABASE_URL` (Su
 **D-033 · 2026-12-01 · `npm run dev` sets up a fresh local database on first run** (`scripts/dev-prepare.ts`): taxonomy, dev schools, synthetic profiles, recompute, in about 6 seconds. It never touches a database given by `DATABASE_URL`.
 
 **D-034 · 2026-12-01 · Production Postgres is Supabase or Neon via `DATABASE_URL`, not Netlify's database.** This replaces the "Netlify DB/Neon" option in D-015. The Neon-based Netlify DB extension is deprecated, and new databases can't be created on it since April 2026. Its successor, Netlify Database (GA), needs the `@netlify/database` package. It applies migrations itself from `netlify/database/migrations` before publish, so this project's build-time migrate and seed steps would have to change. It runs on credit-based plans only. Switching later is possible and is Eli's call: one new dependency, the migrations moved, and seeding moved into a migration or a script.
+
+**D-035 · 2026-12-01 · The directory comes from open and official lists, not from model memory.** Eli asked for 10K+ universities and 10K+ companies. A model-written list of that size would contain merged, closed and misspelled firms. So:
+- Universities: Hipo's university-domains-list (MIT), 10,255 schools in 200 countries, bundled in `db/seed/universities.json` with its license in `db/seed/LICENSES.md`.
+- Companies: SEC EDGAR listed companies (exchange-listed only; SIC 6189/6722/6726/6770 funds, trusts and SPACs skipped) and FDIC active banks.
+- U.S. colleges: NCES IPEDS (degree-granting, active), adding OPEIDs and admission-rate tiers.
+- Knowledge is used only where it is reliable and the official lists have gaps: 964 well-known private firms in `db/seed/firms.json` (PE, hedge funds, trading, VC, boutiques, consulting, law, major employers, agencies, nonprofits). Uncertain entries were removed; admins can correct types.
+- Curated entries win. List entries merge into them by name, alias or a normalized key (legal suffixes and bank words stripped) and only fill in ticker, location and website. Same-name banks get their town in the name.
+
+**D-036 · 2026-12-01 · Official lists load during the Netlify build** (`npm run db:import`). SEC, FDIC, NCES and Wikidata are unreachable from both Claude's sandbox and the shell on Eli's Mac, while Netlify's build machines have open internet. Each source refreshes at most every 30 days (tracked in `data_imports`). A failure is logged and recorded, and never fails the deploy. Parsers are tested on fixtures shaped like the documented formats; the first real run is the first production deploy. The zip reader uses `node:zlib` (no new dependency).
+
+**D-037 · 2026-12-01 · Redesign: the data desk** (`DESIGN.md`, `PRODUCT.md`). Done at Eli's request "using impeccable.style and tasteskill.dev".
+- Impeccable (Apache-2.0) supplied the method: mode by surface, a world derived from the audience, and the craft floor's bans (no eyebrow labels, card grids, side stripes, gradient text, beige grounds, italic display serif).
+- Taste Skill (MIT) supplied the copy rules (no slop words or stat strips) and quiet hover/press motion. Its one-section-per-screen marketing structure and photo rules don't fit a data product, so they weren't used.
+- Neither tool's CLI or binaries were run; their guidance was read and applied by hand.
+- Fonts: Newsreader and Libre Franklin, variable, self-hosted from the OFL packages with their licenses (`app/fonts`), extended-Latin on demand, no npm dependency added. Newsreader is not preloaded: preloading pushed the home page's first paint past 1.8s on slow 4G.
+- Measured after the change: FCP/LCP 1.5–1.7s, TBT under 170ms, CLS 0 on six key pages.
+
+**D-038 · 2026-12-01 · The privacy rules are the footnotes.** Every table carries notes 1–3, linking to `/privacy#note-1…3`: verified five-plus with ranges, rounded shares with complementary suppression, small-firm roll-up. The numbering is the same on every page.
