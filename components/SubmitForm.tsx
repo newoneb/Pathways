@@ -194,8 +194,9 @@ export function SubmitForm({ tracks, initialSchool, referral }: { tracks: { id: 
           <>
             <p className="text-ink-2">Your jobs and programs, oldest first. Include ones you&apos;re starting soon. Years only.</p>
             {positions.map((p, i) => (
-              <fieldset key={i} className="space-y-4 border-t-2 border-ink pt-3">
-                <legend className="float-left mb-1 w-full font-semibold">Position {i + 1}</legend>
+              <fieldset key={i} className="mx-0 min-w-0 space-y-4 border-0 border-t-2 border-solid border-ink p-0 pt-3">
+                <legend className="sr-only">Position {i + 1}</legend>
+                <p aria-hidden className="font-semibold">Position {i + 1}</p>
                 <Autocomplete kinds="org" label="Organization" value={p.org} onChange={(c) => setPos(i, { org: c, group: blankChoice() })} placeholder="e.g. Deloitte, Evercore, Google" />
                 {p.org.id ? <Autocomplete kinds="group" label="Group or team (optional)" value={p.group} filterSub={p.org.label} onChange={(c) => setPos(i, { group: c })} placeholder="e.g. Restructuring" /> : null}
                 <Autocomplete kinds="role" label="Role" value={p.role} onChange={(c) => setPos(i, { role: c })} placeholder="e.g. Investment Banking Analyst" />
@@ -222,8 +223,9 @@ export function SubmitForm({ tracks, initialSchool, referral }: { tracks: { id: 
           <>
             <p className="text-ink-2">What did you try for, and how did it go? This is the part nobody else shows, and the part that helps the next person most.</p>
             {attempts.map((a, i) => (
-              <fieldset key={i} className="space-y-4 border-t-2 border-ink pt-3">
-                <legend className="float-left mb-1 w-full font-semibold">Attempt {i + 1}</legend>
+              <fieldset key={i} className="mx-0 min-w-0 space-y-4 border-0 border-t-2 border-solid border-ink p-0 pt-3">
+                <legend className="sr-only">Attempt {i + 1}</legend>
+                <p aria-hidden className="font-semibold">Attempt {i + 1}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block"><span className="label">I tried for</span><select className={input} value={a.trackId} onChange={(e) => setAtt(i, { trackId: e.target.value })}><option value="">Choose…</option>{tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
                   <label className="block"><span className="label">Recruiting year</span><input className={input} type="number" value={a.cycleYear} onChange={(e) => setAtt(i, { cycleYear: e.target.value })} /></label>
