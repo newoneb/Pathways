@@ -141,3 +141,47 @@ test("typing fast never shows results for an older, shorter query", async ({ pag
   await page.waitForTimeout(3500); // the stale "Uni" answer lands now and must be ignored
   await expect(page.getByRole("option").first()).toHaveText(/University of Chicago/);
 });
+
+test("a signed-in student tracks applications in one tap and shares a Wrapped card", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`tracker-${Date.now()}@uchicago.edu`);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("link", { name: "Dev sign-in link" }).click();
+  await page.goto("/tracker");
+
+  // Thirty-second background, then the board.
+  await page.getByRole("combobox", { name: "School" }).fill("University of Chi");
+  await page.getByRole("option", { name: /University of Chicago/ }).first().click();
+  await page.getByLabel(/18 or older/).check();
+  await page.getByRole("button", { name: "Save and start tracking" }).click();
+
+  await page.getByRole("combobox", { name: "Firm" }).first().fill("Everc");
+  await page.getByRole("option", { name: /Evercore/ }).first().click();
+  await page.getByRole("combobox", { name: "Goal", exact: true }).selectOption({ label: "Investment Banking" });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Investment Banking · Applied")).toBeVisible();
+  await page.getByRole("button", { name: "→ First round" }).click();
+  await expect(page.getByText("Investment Banking · First round")).toBeVisible();
+
+  await page.goto("/wrapped");
+  await page.getByRole("button", { name: "Create my share link" }).click();
+  const link = page.getByRole("link", { name: "Share on LinkedIn" });
+  await expect(link).toBeVisible();
+  const url = await page.getByLabel("Invite link").inputValue();
+  await page.goto(new URL(url).pathname);
+  await expect(page.getByRole("heading", { name: "Recruiting, wrapped." })).toBeVisible();
+});
+
+test("Career Twins, comparisons, campus census and the satisfaction index render with labeled data", async ({ page }) => {
+  await page.goto("/twins?major=45&gpa=3.4-3.69&track=1&sm=any&gm=near");
+  await expect(page.getByRole("heading", { name: "Where they were, one, three and five years out" })).toBeVisible();
+  await expect(page.getByText("Observed data").first()).toBeVisible();
+  await page.goto("/compare?c=org:evercore,type:consulting&goal=private-equity");
+  await expect(page.getByRole("heading", { name: "Side by side" })).toBeVisible();
+  await page.goto("/schools/university-of-chicago");
+  await expect(page.getByRole("heading", { name: "What students go for" })).toBeVisible();
+  await page.goto("/satisfaction?by=industry");
+  await expect(page.getByRole("heading", { name: "The index" })).toBeVisible();
+  await page.goto("/plan-b?track=1&outcome=no_offer&gpa=3.4-3.69");
+  await expect(page.getByRole("heading", { name: /Where people like you went after/ })).toBeVisible();
+});

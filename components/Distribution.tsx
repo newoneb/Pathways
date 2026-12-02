@@ -29,7 +29,7 @@ export function Suppressed({ message }: { message: string }) {
 type Row = { key: string; label: ReactNode; pct: number; band?: string };
 
 /** The table itself, reused by Census panels (tone "census", no people column). */
-export function LeagueTable({ rows, tone = "accent", caption, showPeople = true }: { rows: Row[]; tone?: "accent" | "census"; caption?: string; showPeople?: boolean }) {
+export function LeagueTable({ rows, tone = "accent", caption, showPeople = true, head = "Destination" }: { rows: Row[]; tone?: "accent" | "census"; caption?: string; showPeople?: boolean; head?: string }) {
   return (
     <table className="league">
       {caption ? <caption className="sr-only">{caption}</caption> : null}
@@ -38,7 +38,7 @@ export function LeagueTable({ rows, tone = "accent", caption, showPeople = true 
           <th scope="col" className="rank">
             <span className="sr-only">Rank</span>
           </th>
-          <th scope="col">Destination</th>
+          <th scope="col">{head}</th>
           <th scope="col" className="num">
             Share
           </th>
@@ -74,8 +74,12 @@ export function Distribution({
   limit,
   lockedHref = "/submit",
   caption,
+  head,
+  otherLabel = "Other paths, combined",
 }: {
   dist: LabeledDistribution;
+  head?: string;
+  otherLabel?: string;
   limit?: number; // free view: only the top N (spec F2)
   lockedHref?: string;
   caption?: string;
@@ -84,13 +88,13 @@ export function Distribution({
   const shown = limit ? dist.items.slice(0, limit) : dist.items;
   const hidden = dist.items.length - shown.length + (dist.other && limit ? 1 : 0);
   const rows: Row[] = shown.map((i) => ({ key: i.key, label: i.label, pct: i.pct, band: i.band }));
-  if (!limit && dist.other) rows.push({ key: "__other", label: "Other paths, combined", pct: dist.other.pct, band: dist.other.band });
+  if (!limit && dist.other) rows.push({ key: "__other", label: otherLabel, pct: dist.other.pct, band: dist.other.band });
   return (
     <div>
-      <LeagueTable rows={rows} caption={caption} />
+      <LeagueTable rows={rows} caption={caption} head={head} />
       {limit && hidden > 0 ? (
         <p className="lock mt-4">
-          {hidden} more {hidden === 1 ? "destination is" : "destinations are"} hidden.{" "}
+          {hidden} more {hidden === 1 ? "row is" : "rows are"} hidden.{" "}
           <Link href={lockedHref} className="font-semibold text-accent-ink underline">
             Add your path (under 3 minutes) to unlock the full breakdown
           </Link>
@@ -99,7 +103,7 @@ export function Distribution({
       ) : null}
       <p className="note mt-3">
         Based on {BAND_TEXT[dist.total]} with verified paths
-        <Ref n={1} />. Shares are rounded to 5%
+        <Ref n={1} />. {"multi" in dist && dist.multi ? "Shares are of people, and one person can appear in more than one row. " : ""}Shares are rounded to 5%
         <Ref n={2} />.
       </p>
     </div>

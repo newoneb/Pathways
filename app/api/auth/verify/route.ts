@@ -15,5 +15,8 @@ export async function GET(req: Request) {
   await setSessionCookie(userId);
   if (await hasProfile(db, userId)) await setUnlockCookie();
   await countEvent(db, "verify_complete");
-  return NextResponse.redirect(new URL("/account?verified=1", url), 303);
+  // Only same-site paths from our own list, so the link can't be turned into an open redirect.
+  const next = url.searchParams.get("next");
+  const dest = next && ["/checkin", "/tracker", "/wrapped", "/account/path"].includes(next) ? next : "/account?verified=1";
+  return NextResponse.redirect(new URL(dest, url), 303);
 }

@@ -1,7 +1,7 @@
 // 300 synthetic profiles for development and tests (spec §19 Phase 3). Deterministic (seeded),
 // flagged is_synthetic, and excluded from production aggregates (lib/env.ts includeSynthetic).
 // The mix is made up to exercise every page; it is not data about real people.
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import * as t from "../db/schema";
 import type { Db } from "./db";
 import { GPA_BANDS, INTERESTS } from "./taxonomy";
@@ -88,8 +88,19 @@ function weighted<T>(rng: () => number, items: [T, number][]): T {
   return items[items.length - 1][0];
 }
 
+// Career Decision Graph demo data (D-040): drawn from a separate random stream so the original
+// synthetic profiles above stay byte-identical.
+const ORIGINAL_SWITCH: Record<string, string> = { "investment-banking": "law-school", "management-consulting": "investment-banking", "big-tech-swe": "quant-trading", "med-school": "phd", "law-school": "investment-banking" };
+const SEASON: Record<string, number[]> = { "investment-banking": [1, 2, 3, 4], "management-consulting": [8, 9, 10], "big-tech-swe": [8, 9, 10, 11], "med-school": [6, 7, 8], "law-school": [9, 10, 11] };
+const CITY_WEIGHTS: [string, number][] = [["New York", 0.45], ["San Francisco", 0.15], ["Chicago", 0.15], ["Boston", 0.1], ["Washington, DC", 0.05], ["Los Angeles", 0.05], ["Houston", 0.05]];
+
 export async function seedSynthetic(db: Db, opts: { seed?: number; nowYear?: number } = {}): Promise<number> {
   const rng = mulberry32(opts.seed ?? 42);
+  const extra = mulberry32((opts.seed ?? 42) * 31 + 7);
+  const cities = new Map((await db.select({ id: t.cities.id, name: t.cities.name }).from(t.cities)).map((c) => [c.name, c.id]));
+  const pickCity = () => cities.get(weighted(extra, CITY_WEIGHTS)) ?? null;
+  const pickN = <T>(items: readonly T[], k: number) => [...items].sort(() => extra() - 0.5).slice(0, k);
+  const date = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}-${String(1 + Math.floor(extra() * 27)).padStart(2, "0")}`;
   const nowYear = opts.nowYear ?? 2026;
   const orgs = new Map((await db.select({ id: t.orgs.id, slug: t.orgs.slug }).from(t.orgs)).map((o) => [o.slug, o.id]));
   const roles = new Map((await db.select({ id: t.roles.id, slug: t.roles.slug }).from(t.roles)).map((r) => [r.slug, r.id]));
@@ -150,17 +161,68 @@ export async function seedSynthetic(db: Db, opts: { seed?: number; nowYear?: num
       const moves = firstEnd <= nowYear;
       const [firstPos] = await db
         .insert(t.positions)
-        .values({ profileId: profile.id, orgId: first.orgId, orgGroupId: first.groupId, roleId: first.roleId, startYear: gradYear, endYear: moves ? firstEnd : null, satisfaction: 2 + Math.floor(rng() * 4), compBand: outcome === "offer_accepted" ? "100-150k" : "60-100k", hoursBand: outcome === "offer_accepted" ? "70-85" : "45-55" })
+        .values({ profileId: profile.id, orgId: first.orgId, orgGroupId: first.groupId, roleId: first.roleId, startYear: gradYear, endYear: moves ? firstEnd : null, satisfaction: 2 + Math.floor(rng() * 4), compBand: outcome === "offer_accepted" ? "100-150k" : "60-100k", hoursBand: outcome === "offer_accepted" ? "70-85" : "45-55", cityId: pickCity() })
         .returning({ id: t.positions.id });
+      let latestPositionId = firstPos.id;
       if (moves) {
         const nextPlan = outcome === "offer_accepted" ? plan.afterOffer : plan.afterNoOffer;
         const [role, org] = weighted(rng, nextPlan.map((p) => [[p[0], p[1]] as [string, string], p[2]]));
         const orgId = org === "same" ? first.orgId : need(orgs, org, "org");
-        await db.insert(t.positions).values({ profileId: profile.id, orgId, roleId: need(roles, role, "role"), startYear: firstEnd, satisfaction: 2 + Math.floor(rng() * 4), compBand: "150-200k", hoursBand: "55-70" });
+        const [nextPos] = await db.insert(t.positions).values({ profileId: profile.id, orgId, roleId: need(roles, role, "role"), startYear: firstEnd, satisfaction: 2 + Math.floor(rng() * 4), compBand: "150-200k", hoursBand: "55-70", cityId: extra() < 0.7 ? null : pickCity() }).returning({ id: t.positions.id });
+        latestPositionId = nextPos.id;
       }
       const stage = outcome === "offer_accepted" || outcome === "offer_declined" ? "offer" : outcome === "withdrew" ? "interviewed" : weighted(rng, [["applied", 0.3], ["interviewed", 0.4], ["final_round", 0.3]] as [string, number][]);
       await db.insert(t.attempts).values({ profileId: profile.id, trackId, cycleYear: gradYear - 1, stageReached: stage as never, outcome: outcome as never, nextPositionId: firstPos.id });
+
+      // ---- Decision-graph demo data (separate stream) ----
+      const switched = extra() < 0.25 ? ORIGINAL_SWITCH[plan.track] : null;
+      await db.insert(t.intentions).values({ profileId: profile.id, trackId: switched ? need(tracks, switched, "track") : trackId, kind: "original", asOfYear: gradYear - 4 });
+      const cycle = gradYear - 1;
+      const season = SEASON[plan.track] ?? [9, 10];
+      const decided = `${cycle}-${String(season[season.length - 1]).padStart(2, "0")}`;
+      const offerOrgs = plan.offer.orgs.map((o) => need(orgs, o, "org"));
+      if (outcome === "offer_accepted") {
+        await db.insert(t.offers).values({ profileId: profile.id, orgId: first.orgId, orgGroupId: first.groupId, roleId: first.roleId, trackId, cycleYear: cycle, compBand: "100-150k", decision: "accepted", reasons: pickN(["exit_opportunities", "brand", "learning", "people", "long_term_goal", "pay"], 2), decidedMonth: decided });
+        if (extra() < 0.3) {
+          const [, org] = weighted(extra, plan.noOffer.map((p) => [[p[0], p[1]] as [string, string], p[2]]));
+          await db.insert(t.offers).values({ profileId: profile.id, orgId: need(orgs, org, "org"), trackId, cycleYear: cycle, compBand: "60-100k", decision: "declined", reasons: pickN(["exit_opportunities", "brand", "pay", "learning", "long_term_goal"], 2), decidedMonth: decided });
+        }
+      } else if (outcome === "offer_declined") {
+        await db.insert(t.offers).values({ profileId: profile.id, orgId: offerOrgs[Math.floor(extra() * offerOrgs.length)], trackId, cycleYear: cycle, compBand: "100-150k", decision: "declined", reasons: pickN(["work_life", "people", "location", "long_term_goal", "team"], 2), decidedMonth: decided });
+        await db.insert(t.offers).values({ profileId: profile.id, orgId: first.orgId, roleId: first.roleId, cycleYear: cycle, compBand: "60-100k", decision: "accepted", reasons: pickN(["work_life", "people", "location", "long_term_goal"], 2), decidedMonth: decided });
+      } else if (extra() < 0.7) {
+        await db.insert(t.offers).values({ profileId: profile.id, orgId: first.orgId, roleId: first.roleId, cycleYear: cycle, compBand: "60-100k", decision: "accepted", reasons: pickN(["only_offer", "timing", "learning", "location", "pay"], 2), decidedMonth: decided });
+      }
+      if (extra() < 0.75) {
+        const good = outcome === "offer_accepted";
+        const again = weighted(extra, (good ? [["yes", 0.6], ["unsure", 0.25], ["no", 0.15]] : [["yes", 0.45], ["unsure", 0.35], ["no", 0.2]]) as [string, number][]);
+        const otherTracks = [...tracks.entries()].filter(([, id]) => id !== trackId);
+        await db.insert(t.checkins).values({
+          profileId: profile.id, positionId: latestPositionId, recordedMonth: `${nowYear}-0${1 + Math.floor(extra() * 5)}`, chooseAgain: again,
+          expectations: Math.round((extra() - 0.5) * 3), compSatisfaction: 2 + Math.floor(extra() * 4), workLife: plan.track === "investment-banking" && good ? 1 + Math.floor(extra() * 3) : 2 + Math.floor(extra() * 4),
+          growth: 2 + Math.floor(extra() * 4), leaveIntent: weighted(extra, [["staying", 0.35], ["open", 0.35], ["within_year", 0.2], ["leaving", 0.1]] as [string, number][]),
+          altTrackId: again === "yes" || !otherTracks.length ? null : otherTracks[Math.floor(extra() * otherTracks.length)][1],
+        });
+      }
+      if (gradYear >= nowYear - 3 && extra() < 0.6) {
+        const pool = [...offerOrgs, ...plan.noOffer.map((p) => need(orgs, p[1], "org"))];
+        const count = 6 + Math.floor(extra() * 20);
+        for (let k = 0; k < count; k++) {
+          const isFirst = k === 0;
+          const orgId = isFirst ? first.orgId : pool[Math.floor(extra() * pool.length)];
+          const m = season[Math.floor(extra() * season.length)];
+          const r2 = extra();
+          const finalStage = isFirst && (outcome === "offer_accepted" || stage === "offer") ? "accepted" : r2 < 0.45 ? "rejected" : r2 < 0.65 ? "applied" : r2 < 0.8 ? "first_round" : r2 < 0.9 ? "final_round" : "withdrawn";
+          const path = ["applied", ...(finalStage === "rejected" && extra() < 0.4 ? ["first_round"] : []), ...(["first_round", "final_round"].includes(finalStage) ? ["first_round"] : []), ...(finalStage === "final_round" ? ["final_round"] : []), ...(finalStage === "accepted" ? ["first_round", "final_round", "offer"] : []), finalStage];
+          const stages = [...new Set(path)];
+          const [app] = await db.insert(t.applications).values({ userId: user.id, orgId, orgName: "demo", trackId, cycleYear: cycle, stage: finalStage as never, referral: extra() < 0.25, appliedOn: date(cycle, m), stageOn: date(cycle, Math.min(12, m + 1)) }).returning({ id: t.applications.id });
+          for (let e = 0; e < stages.length; e++) await db.insert(t.applicationEvents).values({ applicationId: app.id, stage: stages[e] as never, occurredOn: date(cycle, Math.min(12, m + e)) });
+          if (extra() < 0.35) await db.insert(t.conversations).values({ userId: user.id, orgId, applicationId: app.id, kind: "coffee_chat", occurredOn: date(cycle, Math.max(1, m - 1)), ledToReferral: extra() < 0.3 });
+        }
+      }
     }
   }
+  // Demo tracker rows carry the real firm names (owner-only data; demo users aren't real people).
+  await db.execute(sql`update applications a set org_name = o.name from orgs o where o.id = a.org_id and a.org_name = 'demo'`);
   return n;
 }

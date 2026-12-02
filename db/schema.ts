@@ -2,7 +2,7 @@
 // TS names are camelCase; SQL names are snake_case. Every enum and table is exported because
 // the test harness builds a fresh database from this module's exports.
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const emptyTextArray = sql`'{}'::text[]`;
@@ -14,6 +14,10 @@ export const gpaBand = pgEnum("gpa_band", ["<3.0", "3.0-3.39", "3.4-3.69", "3.7-
 export const degreeLevel = pgEnum("degree_level", ["associate", "bachelors", "masters", "professional", "doctoral"]);
 export const stageReached = pgEnum("stage_reached", ["applied", "interviewed", "final_round", "offer"]);
 export const attemptOutcome = pgEnum("attempt_outcome", ["offer_accepted", "offer_declined", "no_offer", "withdrew"]);
+// Career Decision Graph (D-040).
+export const provenance = pgEnum("provenance", ["self_reported", "founder_entered", "evidence_verified"]);
+export const appStage = pgEnum("app_stage", ["interested", "networking", "applied", "online_test", "first_round", "final_round", "offer", "accepted", "declined", "rejected", "withdrawn"]);
+export const offerDecision = pgEnum("offer_decision", ["accepted", "declined", "pending", "reneged"]);
 
 // ---------- Taxonomy (curated, seeded) ----------
 export const schools = pgTable(
@@ -100,6 +104,9 @@ export const users = pgTable("users", {
   attested13PlusAt: ts("attested_13_plus_at"), // §14.7: accounts need 13+
   attestedAdultOrEnrolledAt: ts("attested_adult_or_enrolled_at"), // §14.7: submissions need 18+ or enrolled
   proUntil: ts("pro_until"), // give-to-get unlock (F1: 30 days after a submission)
+  remindersOptIn: boolean("reminders_opt_in").notNull().default(false), // periodic "update your outcome" emails, opt-in only
+  lastRemindedAt: ts("last_reminded_at"),
+  inviteCode: text("invite_code").unique(), // personal invite link (growth); never reveals who invited whom publicly
 });
 
 export const emailTokens = pgTable("email_tokens", {
@@ -127,6 +134,12 @@ export const profiles = pgTable("profiles", {
   verifiedAt: ts("verified_at"), // set when this submission's magic link is clicked (D-014)
   referral: text("referral"), // club invite attribution (F7), e.g. "school:uchicago"
   createdAt: ts("created_at").notNull().defaultNow(),
+  // Provenance (D-040): who entered it and how sure we are. Founder-entered rows always have a consent record.
+  source: text("source").notNull().default("self"), // self | founder | csv
+  provenance: provenance("provenance").notNull().default("self_reported"),
+  reviewStatus: text("review_status").notNull().default("approved"), // pending | approved | rejected; only approved rows count
+  enteredBy: uuid("entered_by"), // admin user id for founder-entered and imported rows
+  updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
 export const positions = pgTable("positions", {
@@ -325,3 +338,157 @@ export const dailyEvents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.day, t.name] })],
 );
+
+
+// ---------- Career Decision Graph (D-040): intentions, recruiting events, offers, satisfaction ----------
+// Private by default. Exact dates (date columns) are visible only to their owner; anything public is
+// aggregated to month and year with the same k-minimums (D-041).
+
+/** Consent records: what someone agreed to, how, and when. Founder-entered data needs one. */
+export const consents = pgTable("consents", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  profileId: integer("profile_id").references(() => profiles.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // contribute | founder_entry | reminders | wrapped_share
+  method: text("method").notNull(), // web_form | founder_recorded | csv_import
+  evidence: text("evidence"), // admin-only note, e.g. "agreed on a call"; never public
+  grantedAt: ts("granted_at").notNull().defaultNow(),
+  revokedAt: ts("revoked_at"),
+});
+
+/** What someone aimed for, and when: the "original ambition" side of ambition vs outcome. */
+export const intentions = pgTable("intentions", {
+  id: serial("id").primaryKey(),
+  profileId: integer("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  trackId: integer("track_id").notNull().references(() => tracks.id),
+  kind: text("kind").notNull().default("original"), // original (when they started) | current
+  asOfYear: integer("as_of_year").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** The recruiting tracker: one row per application, current stage, owner-only. */
+export const applications = pgTable(
+  "applications",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    orgId: integer("org_id").references(() => orgs.id),
+    orgName: text("org_name").notNull(), // as typed or matched; shown only to the owner
+    orgGroupId: integer("org_group_id").references(() => orgGroups.id),
+    roleId: integer("role_id").references(() => roles.id),
+    trackId: integer("track_id").references(() => tracks.id),
+    cycleYear: integer("cycle_year").notNull(),
+    stage: appStage("stage").notNull().default("applied"),
+    referral: boolean("referral").notNull().default(false),
+    appliedOn: date("applied_on"), // exact, owner-only
+    stageOn: date("stage_on"), // when the current stage started, owner-only
+    note: text("note"), // owner-only, never aggregated
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("applications_user").on(t.userId)],
+);
+
+/** Stage history, so timelines and stage-to-stage conversion can be measured. */
+export const applicationEvents = pgTable("application_events", {
+  id: serial("id").primaryKey(),
+  applicationId: integer("application_id").notNull().references(() => applications.id, { onDelete: "cascade" }),
+  stage: appStage("stage").notNull(),
+  occurredOn: date("occurred_on").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Networking conversations. No names of the people talked to are ever stored. */
+export const conversations = pgTable("conversations", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  orgId: integer("org_id").references(() => orgs.id),
+  orgName: text("org_name"),
+  applicationId: integer("application_id").references(() => applications.id, { onDelete: "set null" }),
+  kind: text("kind").notNull(), // coffee_chat | call | event | info_session
+  occurredOn: date("occurred_on").notNull(),
+  ledToReferral: boolean("led_to_referral").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Offers received, accepted and declined, with reasons from a fixed list (no free text). */
+export const offers = pgTable("offers", {
+  id: serial("id").primaryKey(),
+  profileId: integer("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  applicationId: integer("application_id").references(() => applications.id, { onDelete: "set null" }),
+  orgId: integer("org_id").notNull().references(() => orgs.id),
+  orgGroupId: integer("org_group_id").references(() => orgGroups.id),
+  roleId: integer("role_id").references(() => roles.id),
+  trackId: integer("track_id").references(() => tracks.id),
+  cycleYear: integer("cycle_year").notNull(),
+  cityId: integer("city_id").references(() => cities.id),
+  compBand: text("comp_band"),
+  decision: offerDecision("decision").notNull(),
+  reasons: text("reasons").array().notNull().default(emptyTextArray),
+  decidedMonth: text("decided_month"), // YYYY-MM
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Periodic satisfaction check-ins: the longitudinal "would you do it again" record. */
+export const checkins = pgTable("checkins", {
+  id: serial("id").primaryKey(),
+  profileId: integer("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  positionId: integer("position_id").references(() => positions.id, { onDelete: "set null" }),
+  recordedMonth: text("recorded_month").notNull(), // YYYY-MM
+  chooseAgain: text("choose_again").notNull(), // yes | unsure | no
+  expectations: integer("expectations"), // -2 much worse .. +2 much better than expected
+  compSatisfaction: integer("comp_satisfaction"), // 1-5
+  workLife: integer("work_life"), // 1-5
+  growth: integer("growth"), // 1-5
+  leaveIntent: text("leave_intent"), // staying | open | within_year | leaving
+  altTrackId: integer("alt_track_id").references(() => tracks.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Recruiting Wrapped: a frozen copy of only the numbers the owner chose to show (D-042). */
+export const wrappedCards = pgTable("wrapped_cards", {
+  token: text("token").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  cycleYear: integer("cycle_year").notNull(),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  revokedAt: ts("revoked_at"),
+});
+
+/** Links a signed-in person saved (comparisons, reports). */
+export const savedLinks = pgTable("saved_links", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // compare | twins | plan_b
+  title: text("title").notNull(),
+  path: text("path").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Cached AI suggestions (Plan B Radar). Keys hold only coarse, non-identifying inputs. */
+export const aiCache = pgTable("ai_cache", {
+  key: text("key").primaryKey(),
+  model: text("model").notNull(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Anonymous read model, rebuilt by recompute (D-040): one row per counted profile with no user id,
+ * email or profile id. Every cohort feature reads this snapshot, so public numbers change only after
+ * a recompute, never the moment someone submits (prevents before/after differencing).
+ */
+export const cohortFacts = pgTable("cohort_facts", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id"),
+  schoolTier: integer("school_tier"),
+  gradYear: integer("grad_year").notNull(),
+  degreeLevel: text("degree_level").notNull(),
+  majorCip2: text("major_cip2").notNull(),
+  gpaBand: text("gpa_band").notNull(),
+  interests: text("interests").array().notNull().default(emptyTextArray),
+  verified: boolean("verified").notNull(),
+  provenance: text("provenance").notNull(),
+  referral: text("referral"),
+  facts: jsonb("facts").$type<Record<string, unknown>>().notNull(),
+});

@@ -49,6 +49,11 @@ export const ORG_TYPE_LABELS: Record<OrgType, string> = {
 };
 
 /** Fixed interest list (spec §13: interests[] from a fixed list). */
+export const ORG_TYPE_PLURALS: Record<OrgType, string> = {
+  bank: "Banks", consulting: "Consulting firms", pe: "Private equity firms", hf: "Hedge funds and trading firms", vc: "Venture capital firms", corp: "Companies",
+  startup: "Startups", gov: "Government", nonprofit: "Nonprofits", school: "Graduate schools", other: "Other employers",
+};
+
 export const INTERESTS = [
   "deals", "markets", "investing", "strategy", "operations", "technology", "product", "engineering",
   "data", "research", "healthcare", "law", "policy", "entrepreneurship", "impact", "real-estate", "media", "education",
@@ -107,3 +112,31 @@ export function countryName(code: string | null | undefined): string {
     return code;
   }
 }
+
+// ---------- Career Decision Graph (D-040) ----------
+export const OFFER_REASONS = ["pay", "exit_opportunities", "brand", "people", "location", "work_life", "learning", "team", "long_term_goal", "family_or_visa", "only_offer", "timing"] as const;
+export type OfferReason = (typeof OFFER_REASONS)[number];
+export const OFFER_REASON_LABELS: Record<OfferReason, string> = {
+  pay: "Pay", exit_opportunities: "Exit options", brand: "Name on the résumé", people: "The people", location: "Location", work_life: "Hours and work-life",
+  learning: "What I'd learn", team: "The group or team", long_term_goal: "Fit with my long-term goal", family_or_visa: "Family or visa reasons", only_offer: "It was my only offer", timing: "Timing or deadlines",
+};
+export const OFFER_DECISIONS = ["accepted", "declined", "pending", "reneged"] as const;
+export const OFFER_DECISION_LABELS: Record<(typeof OFFER_DECISIONS)[number], string> = { accepted: "Accepted", declined: "Declined", pending: "Still deciding", reneged: "Accepted, then backed out" };
+
+export const APP_STAGES = ["interested", "networking", "applied", "online_test", "first_round", "final_round", "offer", "accepted", "declined", "rejected", "withdrawn"] as const;
+export type AppStage = (typeof APP_STAGES)[number];
+export const APP_STAGE_LABELS: Record<AppStage, string> = {
+  interested: "Interested", networking: "Networking", applied: "Applied", online_test: "Online test", first_round: "First round", final_round: "Final round / Superday",
+  offer: "Offer", accepted: "Accepted", declined: "Declined", rejected: "Rejected", withdrawn: "Withdrew",
+};
+/** Stages that are still moving; the rest are closed. */
+export const OPEN_STAGES: AppStage[] = ["interested", "networking", "applied", "online_test", "first_round", "final_round", "offer"];
+export const STAGE_RANK: Record<AppStage, number> = { interested: 0, networking: 1, applied: 2, online_test: 3, first_round: 4, final_round: 5, offer: 6, accepted: 7, declined: 7, rejected: -1, withdrawn: -1 };
+export const CONVERSATION_KINDS = ["coffee_chat", "call", "event", "info_session"] as const;
+export const CONVERSATION_LABELS: Record<(typeof CONVERSATION_KINDS)[number], string> = { coffee_chat: "Coffee chat", call: "Call", event: "Networking event", info_session: "Info session" };
+
+export const CHOOSE_AGAIN = ["yes", "unsure", "no"] as const;
+export const CHOOSE_AGAIN_LABELS: Record<(typeof CHOOSE_AGAIN)[number], string> = { yes: "Yes", unsure: "Not sure", no: "No" };
+export const LEAVE_INTENTS = ["staying", "open", "within_year", "leaving"] as const;
+export const LEAVE_LABELS: Record<(typeof LEAVE_INTENTS)[number], string> = { staying: "Planning to stay", open: "Open to moving", within_year: "Likely to leave within a year", leaving: "Actively leaving" };
+export const EXPECTATION_LABELS: Record<string, string> = { "-2": "Much worse than expected", "-1": "Worse than expected", "0": "About as expected", "1": "Better than expected", "2": "Much better than expected" };

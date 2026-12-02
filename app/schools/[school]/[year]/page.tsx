@@ -1,0 +1,42 @@
+// A graduating class's recruiting census (brief §7). Same rules: nothing under five verified people.
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CampusView } from "@/components/CampusView";
+import { PageHead } from "@/components/ExitsView";
+import { campusReport } from "@/lib/campus";
+import { loadCohort } from "@/lib/cohort";
+import { getDb } from "@/lib/db";
+import { siteUrl } from "@/lib/env";
+import { getSchool } from "@/lib/queries";
+import { hasFullAccess } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+type Props = { params: Promise<{ school: string; year: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { school, year } = await params;
+  const view = await getSchool(await getDb(), school);
+  if (view.status === "not_found" || !/^\d{4}$/.test(year)) return { title: "Not found" };
+  return { title: `${view.school.name}, class of ${year}: recruiting census`, description: `Where the ${view.school.name} class of ${year} went for, and where they ended up.` };
+}
+
+export default async function ClassPage({ params }: Props) {
+  const { school, year } = await params;
+  if (!/^\d{4}$/.test(year)) notFound();
+  const classYear = Number(year);
+  if (classYear < 1960 || classYear > new Date().getFullYear() + 6) notFound();
+  const db = await getDb();
+  const view = await getSchool(db, school);
+  if (view.status === "not_found") notFound();
+  const s = view.school;
+  const report = campusReport(await loadCohort(db), s.id, classYear);
+  const invite = `${siteUrl()}/submit?ref=${encodeURIComponent(`school:${s.slug}:${classYear}`)}&school=${s.id}`;
+  return (
+    <article>
+      <PageHead title={`${s.name}, class of ${classYear}`} dateline={["Class census"]}>
+        <p className="standfirst mt-4">What this class went for and where it landed. Share it with your class group chat: every path added fills in more of the page.</p>
+      </PageHead>
+      <CampusView report={report} schoolName={s.name} schoolSlug={s.slug} classYear={classYear} invite={invite} full={await hasFullAccess()} pseo={null} />
+    </article>
+  );
+}

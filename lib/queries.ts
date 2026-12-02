@@ -293,11 +293,33 @@ export async function sitemapEntries(db: Db): Promise<string[]> {
     .from(t.schoolStatsAgg)
     .innerJoin(t.schools, eq(t.schools.id, t.schoolStatsAgg.schoolId))
     .where(sql`${t.schoolStatsAgg.nVerified} >= 5`);
+  // Class pages: school × graduating class with five or more verified people (from the anonymous snapshot).
+  const { loadCohort } = await import("./cohort");
+  const cohort = await loadCohort(db);
+  const classCounts = new Map<string, number>();
+  for (const p of cohort.people) if (p.verified && p.schoolId !== null) classCounts.set(`${p.schoolId}|${p.gradYear}`, (classCounts.get(`${p.schoolId}|${p.gradYear}`) ?? 0) + 1);
+  const classPages = [...classCounts].filter(([, n]) => n >= 5).map(([k]) => k.split("|").map(Number)).flatMap(([sid, y]) => {
+    const s = cohort.schools.get(sid);
+    return s ? [`/schools/${s.slug}/${y}`] : [];
+  });
   return [
     "/",
-    "/match",
+    "/twins",
+    "/compare",
+    "/compare?c=type:bank,type:consulting&goal=private-equity",
+    "/compare?c=type:corp,type:startup",
+    "/compare?c=role:investment-banking-analyst,role:transaction-advisory-associate&goal=private-equity",
+    "/plan-b",
+    "/schools",
+    "/satisfaction",
+    "/satisfaction?by=role",
+    "/satisfaction?by=employer",
+    "/satisfaction?by=school",
+    "/tracker",
+    "/wrapped",
     "/submit",
     "/privacy",
+    ...classPages,
     ...orgs.map((o) => `/exits/${o.slug}`),
     ...groups.map((g) => `/exits/${g.orgSlug}/${g.slug}`),
     ...(await planBTracks(db)).map((tr) => `/plan-b/${tr.slug}`),
@@ -326,6 +348,10 @@ export async function schoolById(db: Db, id: number) {
 
 export async function trackOptions(db: Db) {
   return db.select({ id: t.tracks.id, name: t.tracks.name, slug: t.tracks.slug }).from(t.tracks).orderBy(asc(t.tracks.name));
+}
+
+export async function cityOptions(db: Db) {
+  return db.select({ id: t.cities.id, name: t.cities.name }).from(t.cities).orderBy(asc(t.cities.name));
 }
 
 export { SUPPRESSED_MESSAGE, roleNode };

@@ -20,5 +20,5 @@ export async function POST(req: Request) {
   if (!ipOk || !emailOk) return Response.json({ ok: false, error: "Too many sign-in links requested. Try again in an hour." }, { status: 429 });
   const { token } = await startEmailVerification(db, normalized, new Date());
   const mail = await sendMagicLink(normalized, `${siteUrl()}/api/auth/verify?token=${encodeURIComponent(token)}`, "login");
-  return Response.json({ ok: true, devLink: mail.devLink });
+  return Response.json({ ok: true, sent: mail.sent, devLink: mail.devLink });
 }

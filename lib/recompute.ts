@@ -9,7 +9,7 @@ import { groupNode, joinPath, nodeLevel, orgNode, roleNode, typeNode } from "./n
 import { SMALL_ORG_MIN } from "./privacy";
 import { median, normalize0to100, shannonEntropy } from "./scoring";
 import { COMP_BANDS, HOURS_BANDS } from "./taxonomy";
-import { verificationWeight } from "./verify";
+import { buildCohortRows, countsAsVerified, writeCohortSnapshot } from "./cohort";
 
 export const OPTIONALITY_MIN_N = 20; // §17.3: normalize over nodes with n >= 20
 const MAX_PATH_NODES = 5; // 4 hops (§F4)
@@ -40,15 +40,15 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
   // ---- Load raw data ------------------------------------------------------------------------
   const profiles = (
     await db
-      .select({ id: t.profiles.id, schoolId: t.profiles.schoolId, gpaBand: t.profiles.gpaBand, isSynthetic: t.profiles.isSynthetic, verifiedAt: t.profiles.verifiedAt, emailType: t.users.emailType })
+      .select({ id: t.profiles.id, userId: t.profiles.userId, schoolId: t.profiles.schoolId, gpaBand: t.profiles.gpaBand, isSynthetic: t.profiles.isSynthetic, verifiedAt: t.profiles.verifiedAt, emailType: t.users.emailType, provenance: t.profiles.provenance, reviewStatus: t.profiles.reviewStatus })
       .from(t.profiles)
       .innerJoin(t.users, eq(t.users.id, t.profiles.userId))
-  ).filter((p) => synthetic || !p.isSynthetic);
+  ).filter((p) => (synthetic || !p.isSynthetic) && p.reviewStatus === "approved"); // pending/rejected rows never count (D-044)
   const flagged = new Set(
     (await db.select({ id: t.moderationFlags.targetId }).from(t.moderationFlags).where(and(eq(t.moderationFlags.targetType, "profile"), eq(t.moderationFlags.status, "open")))).map((r) => Number(r.id)),
   );
   const included = profiles.filter((p) => !flagged.has(p.id));
-  const verified = new Map(included.map((p) => [p.id, verificationWeight({ verifiedAt: p.verifiedAt, emailType: p.emailType }) === 1]));
+  const verified = new Map(included.map((p) => [p.id, countsAsVerified(p)])); // D-043
   const profileById = new Map(included.map((p) => [p.id, p]));
 
   const positions = (
@@ -227,7 +227,10 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     return { schoolId, trackId, n: a.all.size, nVerified: a.verified.size };
   });
 
+  const cohortRows = await buildCohortRows(db, included.map((p) => ({ id: p.id, userId: p.userId, verified: verified.get(p.id) ?? false })));
+
   await db.transaction(async (tx) => {
+    await writeCohortSnapshot(tx, cohortRows);
     for (const table of [t.transitionsAgg, t.pathCountsAgg, t.trackOutcomesAgg, t.nodeStatsAgg, t.schoolStatsAgg, t.schoolTrackAgg]) {
       await tx.delete(table);
     }
@@ -250,6 +253,7 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     trackOutcomes: outcomeRows.length,
     nodes: nodeRows.length,
     schools: schoolRows.length,
+    cohort: cohortRows.length,
   };
   await db.update(t.recomputeRuns).set({ finishedAt: new Date(), stats }).where(eq(t.recomputeRuns.id, run.id));
   return stats;

@@ -7,7 +7,7 @@ import { startEmailVerification } from "./auth";
 import type { Db } from "./db";
 import type { LlmSuggest } from "./llm";
 import { AUTO_ACCEPT, normalizeName, type Kind } from "./normalize";
-import { COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, HOURS_BANDS, INTERESTS, OUTCOMES, STAGES } from "./taxonomy";
+import { COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, HOURS_BANDS, INTERESTS, OFFER_DECISIONS, OFFER_REASONS, OUTCOMES, STAGES } from "./taxonomy";
 import { classifyEmail } from "./verify";
 
 export const PENDING_SLUG = "pending-review";
@@ -29,6 +29,8 @@ export type PositionInput = {
   hoursBand?: string | null;
 };
 export type AttemptInput = { trackId: number; cycleYear: number; stageReached: string; outcome: string; nextPositionIndex?: number | null };
+export type OfferInput = { orgId: number; roleId?: number | null; trackId?: number | null; cycleYear: number; decision: string; reasons: string[]; compBand?: string | null };
+const MAX_OFFERS = 10;
 export type SubmissionInput = {
   email: string;
   attest13: boolean;
@@ -43,6 +45,9 @@ export type SubmissionInput = {
   positions: PositionInput[];
   attempts: AttemptInput[];
   referral?: string | null;
+  offers?: OfferInput[]; // D-040: offers received, accepted and declined, with reasons from a fixed list
+  originalTrackId?: number | null; // what they aimed for when they started college
+  remindersOptIn?: boolean; // opt-in: a yearly email asking how things are going
 };
 
 const isInt = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
@@ -118,7 +123,30 @@ export function validateSubmission(raw: unknown, now: Date): { ok: true; value: 
     if (att.nextPositionIndex !== null && !isInt(att.nextPositionIndex, 0, positions.length - 1)) errors.push(`Attempt ${n}: "what you did next" must be one of your positions.`);
     return att;
   });
-  if (positions.length === 0 && attempts.length === 0) errors.push("Add at least one position or one attempt.");
+  const offersRaw = Array.isArray(r.offers) ? (r.offers as Record<string, unknown>[]) : [];
+  if (offersRaw.length > MAX_OFFERS) errors.push(`At most ${MAX_OFFERS} offers.`);
+  const offers: OfferInput[] = offersRaw.slice(0, MAX_OFFERS).map((o, i) => {
+    const n = i + 1;
+    const reasons = Array.isArray(o.reasons) ? [...new Set(o.reasons.filter((x): x is string => typeof x === "string"))] : [];
+    const off: OfferInput = {
+      orgId: o.orgId as number,
+      roleId: isInt(o.roleId, 1, 1e9) ? o.roleId : null,
+      trackId: isInt(o.trackId, 1, 1e9) ? o.trackId : null,
+      cycleYear: o.cycleYear as number,
+      decision: o.decision as string,
+      reasons,
+      compBand: optStr(o.compBand) ?? null,
+    };
+    if (!isInt(off.orgId, 1, 1e9)) errors.push(`Offer ${n}: pick the employer from the list.`);
+    if (!isInt(off.cycleYear, 1960, year + 1)) errors.push(`Offer ${n}: year looks wrong.`);
+    if (!OFFER_DECISIONS.includes(off.decision as never)) errors.push(`Offer ${n}: pick what you decided.`);
+    if (reasons.length > 3 || reasons.some((x) => !OFFER_REASONS.includes(x as never))) errors.push(`Offer ${n}: pick up to 3 reasons from the list.`);
+    if (off.compBand && !COMP_BANDS.includes(off.compBand as never)) errors.push(`Offer ${n}: pick a pay band from the list.`);
+    return off;
+  });
+  const originalTrackId = r.originalTrackId == null || r.originalTrackId === "" ? null : r.originalTrackId;
+  if (originalTrackId !== null && !isInt(originalTrackId, 1, 1e9)) errors.push("Pick what you first aimed for from the list.");
+  if (positions.length === 0 && attempts.length === 0 && offers.length === 0) errors.push("Add at least one position, attempt or offer.");
   const pairs = new Set(attempts.map((a) => `${a.trackId}|${a.cycleYear}`));
   if (pairs.size !== attempts.length) errors.push("Each track can be listed once per recruiting year.");
 
@@ -139,6 +167,9 @@ export function validateSubmission(raw: unknown, now: Date): { ok: true; value: 
       positions,
       attempts,
       referral: optStr(r.referral, 60) ?? null,
+      offers,
+      originalTrackId: originalTrackId as number | null,
+      remindersOptIn: r.remindersOptIn === true,
     },
   };
 }
@@ -161,12 +192,12 @@ async function idFor(db: Db, kind: Kind, slugTable: "orgs" | "roles"): Promise<n
   return row.id;
 }
 
-export type SaveResult = { userId: string; profileId: number; token: string; queued: number; flagged: boolean };
 
-export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Date; llm?: LlmSuggest | null }): Promise<SaveResult> {
-  const now = deps.now;
-  // Resolve names before writing anything.
-  type Resolved = { orgId: number; groupId: number | null; roleId: number; queue: { kind: Kind; raw: string; candidates: { id: number; label: string; score: number }[] }[] };
+type Resolved = { orgId: number; groupId: number | null; roleId: number; queue: { kind: Kind; raw: string; candidates: { id: number; label: string; score: number }[] }[] };
+
+/** Resolves typed names to taxonomy ids (or the review queue) and checks referenced ids exist. Writes nothing. */
+async function resolvePath(db: Db, v: Pick<SubmissionInput, "positions" | "attempts" | "offers" | "originalTrackId">, llm?: LlmSuggest | null): Promise<Resolved[]> {
+  const deps = { llm };
   const resolved: Resolved[] = [];
   for (const p of v.positions) {
     const queue: Resolved["queue"] = [];
@@ -198,35 +229,21 @@ export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Da
     }
     resolved.push({ orgId: orgId ?? (await idFor(db, "org", "orgs")), groupId, roleId: roleId ?? (await idFor(db, "role", "roles")), queue });
   }
-  const trackIds = v.attempts.map((a) => a.trackId);
+  const trackIds = [...v.attempts.map((a) => a.trackId), ...(v.originalTrackId ? [v.originalTrackId] : []), ...(v.offers ?? []).map((o) => o.trackId).filter((x): x is number => Boolean(x))];
+  const offerOrgIds = (v.offers ?? []).map((o) => o.orgId);
+  if (offerOrgIds.length) {
+    const okOrgs = new Set((await db.select({ id: t.orgs.id }).from(t.orgs).where(inArray(t.orgs.id, offerOrgIds))).map((r) => r.id));
+    if (offerOrgIds.some((id) => !okOrgs.has(id))) throw new Error("Unknown offer employer");
+  }
   const known = trackIds.length ? new Set((await db.select({ id: t.tracks.id }).from(t.tracks).where(inArray(t.tracks.id, trackIds))).map((r) => r.id)) : new Set<number>();
   if (trackIds.some((id) => !known.has(id))) throw new Error("Unknown track");
 
-  return db.transaction(async (tx) => {
-    const emailType = classifyEmail(v.email);
-    const [user] = await tx
-      .insert(t.users)
-      .values({ email: v.email, emailType })
-      .onConflictDoUpdate({ target: t.users.email, set: { emailType } })
-      .returning({ id: t.users.id });
-    const [profile] = await tx
-      .insert(t.profiles)
-      .values({
-        userId: user.id,
-        schoolId: v.schoolId,
-        gradYear: v.gradYear,
-        degreeLevel: v.degreeLevel as never,
-        majorCip2: v.majorCip2,
-        secondMajorCip2: v.secondMajorCip2 ?? null,
-        gpaBand: v.gpaBand as never,
-        interests: v.interests,
-        referral: v.referral ?? null,
-      })
-      .returning({ id: t.profiles.id, userId: t.profiles.userId });
+  return resolved;
+}
 
-    // Ages are attested, never stored as birthdates (ARCHITECTURE.md §3).
-    await tx.update(t.users).set({ attested13PlusAt: now, attestedAdultOrEnrolledAt: now }).where(eq(t.users.id, profile.userId));
-
+/** Writes positions, attempts, offers and the original ambition for a profile. Returns names queued for review. */
+async function writePathRows(tx: Db, profileId: number, v: Pick<SubmissionInput, "positions" | "attempts" | "offers" | "originalTrackId" | "gradYear">, resolved: Resolved[]): Promise<number> {
+  const profile = { id: profileId };
     const positionIds: number[] = [];
     let queued = 0;
     for (let i = 0; i < v.positions.length; i++) {
@@ -252,11 +269,82 @@ export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Da
         nextPositionId: a.nextPositionIndex != null ? positionIds[a.nextPositionIndex] : null,
       });
     }
+    if (v.originalTrackId) await tx.insert(t.intentions).values({ profileId: profile.id, trackId: v.originalTrackId, kind: "original", asOfYear: Math.max(1960, v.gradYear - 4) });
+    for (const o of v.offers ?? []) {
+      await tx.insert(t.offers).values({ profileId: profile.id, orgId: o.orgId, roleId: o.roleId ?? null, trackId: o.trackId ?? null, cycleYear: o.cycleYear, decision: o.decision as never, reasons: o.reasons, compBand: o.compBand ?? null });
+    }
+  return queued;
+}
+
+export type SaveResult = { userId: string; profileId: number; token: string; queued: number; flagged: boolean };
+/** How a record entered Exits (D-040, D-043). Self-submissions use the defaults. */
+export type EntryMeta = { source: "self" | "founder" | "csv"; provenance: "self_reported" | "founder_entered" | "evidence_verified"; reviewStatus: "approved" | "pending"; enteredBy: string | null; consentEvidence?: string | null };
+export const SELF_ENTRY: EntryMeta = { source: "self", provenance: "self_reported", reviewStatus: "approved", enteredBy: null };
+/** Founder-entered contributors without an email get an undeliverable placeholder (.invalid is reserved). */
+export const PLACEHOLDER_DOMAIN = "founder-entered.invalid";
+export const isPlaceholderEmail = (email: string) => email.endsWith(`@${PLACEHOLDER_DOMAIN}`);
+
+export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Date; llm?: LlmSuggest | null; entry?: EntryMeta }): Promise<SaveResult> {
+  const entry = deps.entry ?? SELF_ENTRY;
+  const now = deps.now;
+  const resolved = await resolvePath(db, v, deps.llm);
+
+  return db.transaction(async (tx) => {
+    const emailType = isPlaceholderEmail(v.email) ? "personal" : classifyEmail(v.email);
+    const [user] = await tx
+      .insert(t.users)
+      .values({ email: v.email, emailType, remindersOptIn: v.remindersOptIn ?? false })
+      .onConflictDoUpdate({ target: t.users.email, set: { emailType } })
+      .returning({ id: t.users.id });
+    const [profile] = await tx
+      .insert(t.profiles)
+      .values({
+        userId: user.id,
+        schoolId: v.schoolId,
+        gradYear: v.gradYear,
+        degreeLevel: v.degreeLevel as never,
+        majorCip2: v.majorCip2,
+        secondMajorCip2: v.secondMajorCip2 ?? null,
+        gpaBand: v.gpaBand as never,
+        interests: v.interests,
+        referral: v.referral ?? null,
+        source: entry.source,
+        provenance: entry.provenance,
+        reviewStatus: entry.reviewStatus,
+        enteredBy: entry.enteredBy,
+      })
+      .returning({ id: t.profiles.id, userId: t.profiles.userId });
+    if (v.remindersOptIn) await tx.update(t.users).set({ remindersOptIn: true }).where(eq(t.users.id, profile.userId));
+    // Consent record (D-040): every contribution says how it was given.
+    await tx.insert(t.consents).values({ userId: profile.userId, profileId: profile.id, kind: entry.source === "self" ? "contribute" : "founder_entry", method: entry.source === "self" ? "web_form" : entry.source === "csv" ? "csv_import" : "founder_recorded", evidence: entry.consentEvidence ?? null, grantedAt: now });
+    if (v.remindersOptIn) await tx.insert(t.consents).values({ userId: profile.userId, profileId: profile.id, kind: "reminders", method: entry.source === "self" ? "web_form" : "founder_recorded", grantedAt: now });
+
+
+    // Ages are attested, never stored as birthdates (ARCHITECTURE.md §3).
+    await tx.update(t.users).set({ attested13PlusAt: now, attestedAdultOrEnrolledAt: now }).where(eq(t.users.id, profile.userId));
+
+    const queued = await writePathRows(tx as unknown as Db, profile.id, v, resolved);
     const reasons = anomalies(v);
     if (reasons.length) await tx.insert(t.moderationFlags).values({ targetType: "profile", targetId: String(profile.id), reason: reasons.join("; ") });
 
     // Issue the verification link for THIS submission (D-014). This also sets the email type.
+    if (isPlaceholderEmail(v.email)) return { userId: profile.userId, profileId: profile.id, token: "", queued, flagged: reasons.length > 0 };
     const { userId, token } = await startEmailVerification(tx as unknown as Db, v.email, now, { profileId: profile.id });
     return { userId, profileId: profile.id, token, queued, flagged: reasons.length > 0 };
+  });
+}
+
+/**
+ * Progressive profiles (brief §9): adds jobs, attempts, offers or an original ambition to someone's
+ * existing path instead of creating a second one. Same validation and name matching as a submission.
+ */
+export async function appendToProfile(db: Db, profileId: number, v: Pick<SubmissionInput, "positions" | "attempts" | "offers" | "originalTrackId" | "gradYear">, deps: { llm?: LlmSuggest | null } = {}): Promise<{ queued: number }> {
+  const resolved = await resolvePath(db, v, deps.llm);
+  const existing = await db.select({ trackId: t.attempts.trackId, cycleYear: t.attempts.cycleYear }).from(t.attempts).where(eq(t.attempts.profileId, profileId));
+  if (v.attempts.some((a) => existing.some((e) => e.trackId === a.trackId && e.cycleYear === a.cycleYear))) throw new Error("You already have an attempt for that goal and year.");
+  return db.transaction(async (tx) => {
+    const queued = await writePathRows(tx as unknown as Db, profileId, v, resolved);
+    await tx.update(t.profiles).set({ updatedAt: new Date() }).where(eq(t.profiles.id, profileId));
+    return { queued };
   });
 }

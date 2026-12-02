@@ -101,3 +101,23 @@ All test contracts were checked against throwaway reference implementations in C
 | R2.4 | Search and name matching with 12K+ entries: curated first, indexed, countries labeled | PASS | L3 | |
 | R2.5 | Redesign: data-desk system, self-hosted fonts, every page and component | PASS | L3 | screenshots at 1440 and 390; D-037, D-038 |
 | R2.6 | Checks | PASS | L3 | 144 Vitest, 5 Playwright on PGlite and Postgres 16, 66 pages crawled, mobile lab metrics good |
+| R2.7 | Search fix: stale answers no longer overwrite newer ones; edge caching; strict-then-fuzzy query (full names ~7ms) | PASS | L3 | e2e regression test reproduces the "UNINOVE" bug on the old code |
+| R2.8 | Netlify cache keyed search and share images by path only (every query got one cached answer): shared caching off, browser-only | PASS | L3 | caused the wrong school results |
+| R2.9 | Submit form: the floated "Attempt" and "Position" headings squeezed the fields into a narrow strip; headings now sit above the fields | PASS | L3 | every step screenshotted at 1440 and 390; 144 Vitest, 6 Playwright |
+
+## Round 3: career intelligence platform (Eli's brief, Dec 1)
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| R3.1 | Email through Gmail (app password); submit and sign-in screens stop claiming an email was sent when it wasn't | PASS | L3 | D-039; root cause of "I never got an email": no provider was configured |
+| R3.2 | Career Decision Graph: migration `0002` (consents, intentions, applications + events, conversations, offers, check-ins, Wrapped cards, saved links, AI cache, provenance, review status) and the anonymous `cohort_facts` snapshot | PASS | L3 | D-040; upgrade from 0001 with existing rows tested on Postgres 16 |
+| R3.3 | Career Twins `/twins`: adjustable criteria, 1/3/5-year outcomes, ambition vs outcome, paths that did and didn't work, trajectories, pay, satisfaction, reliability, limitations, share link + card | PASS | L3 | widen-the-match only offers options that reach five |
+| R3.4 | Offer comparison `/compare`: exits, transitions, pay, hours, promotion timing, satisfaction, mobility, goal reach, why people accepted or declined; offers and reasons collected in the form | PASS | L3 | firms under 15 compared as their industry |
+| R3.5 | Campus Recruiting Census: school and class pages, goals, outcomes by goal, employers, ambitions, Plan B, timelines, pay range, trends, coverage milestones, invite link; `/schools` index | PASS | L3 | D-049 multi-answer tables count people |
+| R3.6 | Admin: records list with review, record editing and deletion, consent records, founder entry (form in admin mode), CSV import with preview, validation and duplicate detection | PASS | L3 | D-043, D-044, D-046; import driven end to end in the browser |
+| R3.7 | Recruiting tracker `/tracker`: one-tap stages, networking log (no names), referrals, offer decisions, funnel, cohort benchmarks, bottleneck hints; progressive profile (`/account/path`), account hub | PASS | L3 | D-041, D-047 |
+| R3.8 | Plan B Radar: ranked from observed pivots and interests; employers, timing, where it leads; AI text (Groq free tier) labeled and cached, page works without it | PASS | L3 | D-048 |
+| R3.9 | Satisfaction check-ins and the public index by industry, role, employer, university; opt-in yearly reminder emails with one-click stop | PASS | L3 | daily scheduled function `reminders.mts` |
+| R3.10 | Recruiting Wrapped: opt-in fields, live preview, share link, LinkedIn/story/square images, take-down | PASS | L3 | D-042 |
+| R3.11 | Homepage around the central question, navigation, labels on every claim, privacy page (labels, method, new rules), sitemap with class pages and comparisons, invite links, `/match` → `/twins` | PASS | L3 | D-045; spec §14 amended with Eli's approvals |
+| R3.12 | Checks | PASS | L3 | 160 Vitest (16 new), 8 Playwright (2 new) on PGlite and Postgres 16; every new page screenshotted at 1440 and 390, no errors, no sideways scroll |

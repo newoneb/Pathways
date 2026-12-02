@@ -1,5 +1,6 @@
 // F8: moderation, normalization review, taxonomy editor, recompute trigger, metrics, data inspection.
 import Link from "next/link";
+import { AdminNav } from "@/components/AdminNav";
 import { isAdmin, metrics, openFlags, orgList, pendingNormalizations, sampleCensus, taxonomyCounts } from "@/lib/admin";
 import { getDb } from "@/lib/db";
 import { lastRecompute } from "@/lib/recompute";
@@ -27,6 +28,7 @@ export default async function AdminPage() {
   return (
     <div className="space-y-8">
       <h1 className="headline">Admin</h1>
+      <AdminNav current="/admin" />
 
       <section className={box}>
         <h2 className="text-2xl">Metrics (last 8 weeks)</h2>

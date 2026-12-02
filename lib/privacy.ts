@@ -118,7 +118,7 @@ export type DistInput = { key: string; n: number; nVerified: number };
 export type SafeItem = { key: string; band: CountBand; pct: number };
 export type SafeDistribution =
   | { status: "suppressed"; message: string }
-  | { status: "ok"; total: CountBand; items: SafeItem[]; other: { band: CountBand; pct: number } | null };
+  | { status: "ok"; total: CountBand; items: SafeItem[]; other: { band: CountBand; pct: number } | null; multi?: boolean };
 
 export const UNVERIFIED_WEIGHT = 0.25; // spec F1
 

@@ -106,3 +106,26 @@ Next.js runs on Netlify's Next.js runtime. Postgres comes via `DATABASE_URL` (Su
 - Measured after the change: FCP/LCP 1.5–1.7s, TBT under 170ms, CLS 0 on six key pages.
 
 **D-038 · 2026-12-01 · The privacy rules are the footnotes.** Every table carries notes 1–3, linking to `/privacy#note-1…3`: verified five-plus with ranges, rounded shares with complementary suppression, small-firm roll-up. The numbering is the same on every page.
+
+
+**D-039 · 2026-12-01 · Email through Gmail (nodemailer).** Eli chose Gmail over Resend + a custom domain. Production sends through `smtp.gmail.com` with an app password (`GMAIL_USER`, `GMAIL_APP_PASSWORD`), about 500 messages a day. **New dependency: `nodemailer` 7** (plus `@types/nodemailer`), no transitive dependencies, loaded only on the server. Resend stays as a fallback. Every caller learns whether a message really went out; the submit and sign-in screens no longer claim an email was sent when it wasn't (the bug Eli hit: no provider was configured).
+
+**D-040 · 2026-12-01 · The Career Decision Graph.** New tables: `consents`, `intentions`, `applications`, `application_events`, `conversations`, `offers`, `checkins`, `wrapped_cards`, `saved_links`, `ai_cache`, `cohort_facts`. Profiles gain `source`, `provenance`, `review_status`, `entered_by`, `updated_at`; users gain `reminders_opt_in`, `last_reminded_at`, `invite_code`. Migration 0002 only adds. Multiple cycles and transitions are natural: attempts and applications carry cycle years, positions are a sequence, and check-ins are dated by month. Every cohort feature reads `cohort_facts`, an anonymous snapshot (no user, email or profile ids) written by recompute, so public numbers move only hourly and in batches.
+
+**D-041 · 2026-12-01 · Dates (approved by Eli).** The tracker stores exact dates, owner-only. Anything public uses months (application months, decision months), with K_MIN and every other rule still applied. Spec §14.4 amended.
+
+**D-042 · 2026-12-01 · Recruiting Wrapped exception (approved by Eli).** Owner-only creation, every field opt-in, firm names off by default, a frozen copy of only the chosen fields, revocable. Card data is rebuilt on the server from the owner's own records; the client chooses fields, never values. Spec §14.3 amended.
+
+**D-043 · 2026-12-01 · What counts as verified.** A self-reported record counts fully once its .edu or work email is verified (unchanged). Founder-entered and evidence-verified records also count fully: the founders collected them directly, with a consent record. Pending and rejected records never count.
+
+**D-044 · 2026-12-01 · Review status.** Self-submissions are approved on arrival (anomalies still go to moderation flags, as before). Admins can mark any record pending, approved or rejected; only approved records enter the snapshot.
+
+**D-045 · 2026-12-01 · Labels on every claim.** Observed data, self-reported, statistical estimate (with a 90% Jeffreys interval), AI suggestion, general guide and demo data are visibly labeled and explained at `/privacy#labels`. Demo data appears only where synthetic profiles are included, which is never on Netlify.
+
+**D-046 · 2026-12-01 · CSV import is one row per person** (up to three jobs and two attempts) rather than one row per event, because Eli will fill it in a spreadsheet. A consent note is required per row. Preview checks every row (directory matching, GPA to band, duplicates by email and by school + class + major + first job) and writes nothing; commit re-validates on the server.
+
+**D-047 · 2026-12-01 · Confirming a submission while signed in.** Without email, a submission could never be verified. A signed-in person (who proved they own the email) can now confirm their latest unverified submission on the account page; the effect is the same as clicking the emailed link (D-014).
+
+**D-048 · 2026-12-01 · AI for Plan B Radar: Groq's free tier** (Eli asked for a free model). It uses the existing OpenAI-compatible settings (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), so the same key also powers name matching. Only coarse inputs are sent; answers are parsed strictly (only listed tracks, percentages stripped), cached in `ai_cache`, and always labeled. Ranking itself is computed from observed data, so the page works fully with no AI key. Live job listings are not shown: there is no reliable source we may use without scraping.
+
+**D-049 · 2026-12-01 · Multi-answer breakdowns count people.** When one person can fall in several rows (goals, reasons, months), the base is distinct people and each share is "of people"; there is no "everything else" row. Found when a school page said "50+ people" for a 20–49 cohort.

@@ -196,11 +196,17 @@ These are non-negotiable, and every aggregate read goes through `lib/privacy.ts`
 1. **k-anonymity:** never display any cell with n < 5. Suppressed cells show "Not enough data yet — add your path to help unlock this."
 2. **Complementary suppression:** if hiding one cell lets someone back it out (total minus visible cells), suppress the next smallest cell too.
 3. **No individual paths are ever shown publicly.** Only aggregates.
+   - *Amended 2026-12-01 (approved by Eli):* the one exception is Recruiting Wrapped. Only the owner can publish their own card, every field is opt-in (firm names off by default), the card is a frozen copy of just those fields, and revoking it disables the link and image.
 4. GPA is stored only as bands, and years only as years. No exact dates, no free text on public pages.
+   - *Amended 2026-12-01 (approved by Eli):* the private recruiting tracker may store exact dates, visible only to their owner. Anything public derived from them uses month and year, with every other rule here still applying.
 5. **Small orgs:** if an org has fewer than 15 total submissions, roll it up to its org type for public display.
 6. Users can delete their account and all their data in one click. Deletion triggers an aggregate recompute.
 7. **Age:** browsing is open; accounts require age 13+; submissions require 18+ or current college enrollment.
 8. Write a plain-English privacy page explaining all of this. It's a trust feature, so treat it as marketing.
+
+9. *Added 2026-12-01:* public numbers are computed from an anonymous snapshot rebuilt by the recompute job (no user ids, emails or profile ids), never live from submissions.
+10. *Added 2026-12-01:* every contribution carries a consent record. Founder-entered records require a note of how and when the person agreed.
+11. *Added 2026-12-01 (approved by Eli):* AI may write labeled suggestions (Plan B Radar) from coarse, non-identifying inputs only. It never produces the statistics users see.
 
 Write unit tests for every rule above.
 
