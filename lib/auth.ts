@@ -49,6 +49,19 @@ export async function completeEmailVerification(db: Db, token: string, now: Date
   return consumed.userId;
 }
 
+/**
+ * True when this token was already used by this same user and hasn't expired: a double press of the
+ * sign-in button, or the browser resending the form. The person is already signed in, so the page
+ * shouldn't tell them the link expired.
+ */
+export async function tokenAlreadyUsedBy(db: Db, token: string, userId: string, now: Date): Promise<boolean> {
+  const [row] = await db
+    .select({ id: emailTokens.id, usedAt: emailTokens.usedAt })
+    .from(emailTokens)
+    .where(and(eq(emailTokens.tokenHash, hashToken(token)), eq(emailTokens.userId, userId), gt(emailTokens.expiresAt, now)));
+  return Boolean(row?.usedAt);
+}
+
 /** Deletes the user; foreign-key cascades remove profiles, positions, attempts and tokens. Callers then recompute (§14.6). */
 export async function deleteAccount(db: Db, userId: string): Promise<boolean> {
   const deleted = await db.delete(users).where(eq(users.id, userId)).returning({ id: users.id });

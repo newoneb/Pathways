@@ -13,6 +13,25 @@ export const FREE_EMAIL_DOMAINS: string[] = [
 export const TOKEN_TTL_MS = 30 * 60 * 1000; // magic links expire after 30 minutes
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // sessions last 30 days
 
+// Where a sign-in link may send someone afterwards: same-site paths from this list only, so a link
+// can't be turned into an open redirect.
+export const SIGN_IN_DESTINATIONS = ["/checkin", "/tracker", "/wrapped", "/account/path"] as const;
+
+export function safeNext(next: string | null | undefined): string {
+  return next && (SIGN_IN_DESTINATIONS as readonly string[]).includes(next) ? next : "/account?verified=1";
+}
+
+/**
+ * The link emailed to people (D-051). It opens a page with a button; only pressing the button uses
+ * the token. Email security scanners (Gmail, Outlook Safe Links) open links in incoming mail, and a
+ * link that signed in on open was used up by the scanner before the person ever clicked it.
+ */
+export function magicLinkUrl(base: string, token: string, next?: string): string {
+  const q = new URLSearchParams({ token });
+  if (next) q.set("next", next);
+  return `${base}/verify?${q.toString()}`;
+}
+
 /** "edu" for university domains (.edu, .edu.xx, .ac.xx), "personal" for free providers, else "work". */
 export function classifyEmail(email: string): EmailType {
   const normalized = email.trim().toLowerCase();

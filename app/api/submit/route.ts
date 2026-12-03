@@ -11,6 +11,7 @@ import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { setUnlockCookie } from "@/lib/session";
 import { encodeShare } from "@/lib/share";
 import { saveSubmission, validateSubmission } from "@/lib/submit";
+import { magicLinkUrl } from "@/lib/verify";
 
 export async function POST(req: Request) {
   const db = await getDb();
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   if (!v.ok) return Response.json({ ok: false, errors: v.errors }, { status: 400 });
 
   const saved = await saveSubmission(db, v.value, { now, llm: defaultLlm() });
-  const link = `${siteUrl()}/api/auth/verify?token=${encodeURIComponent(saved.token)}`;
+  const link = magicLinkUrl(siteUrl(), saved.token);
   const mail = await sendMagicLink(v.value.email, link, "submission");
   await setUnlockCookie();
   await countEvent(db, "submit_complete", now);

@@ -24,7 +24,11 @@ async function apiSubmit(request: APIRequestContext, n: number, trackId: number,
   expect(res.ok()).toBeTruthy();
   const body = await res.json();
   expect(body.devLink).toBeTruthy();
-  const verify = await request.get(body.devLink, { maxRedirects: 0 });
+  // Opening the link (as an email scanner does) changes nothing; the button's POST signs in (D-051).
+  const opened = await request.get(body.devLink);
+  expect(opened.ok()).toBeTruthy();
+  const token = new URL(body.devLink).searchParams.get("token") ?? "";
+  const verify = await request.post("/api/auth/verify", { form: { token }, maxRedirects: 0 });
   expect(verify.status()).toBe(303);
   expect(verify.headers().location).toContain("/account?verified=1");
 }
@@ -121,7 +125,12 @@ test("the verification link marks the submission verified", async ({ page, reque
     },
   });
   const { devLink } = await res.json();
+  // An email scanner opens the link first (it may follow the old /api/auth/verify form too); the link must survive it.
+  const legacy = devLink.replace("/verify?", "/api/auth/verify?");
+  expect((await request.get(legacy)).ok()).toBeTruthy();
+  expect((await request.get(devLink)).ok()).toBeTruthy();
   await page.goto(devLink);
+  await page.getByRole("button", { name: "Sign in to Exits" }).click();
   await expect(page.getByTestId("verified-banner")).toBeVisible();
   await expect(page.getByText("1 (1 verified)")).toBeVisible();
 });
@@ -147,6 +156,8 @@ test("a signed-in student tracks applications in one tap and shares a Wrapped ca
   await page.getByLabel("Email").fill(`tracker-${Date.now()}@uchicago.edu`);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.getByRole("link", { name: "Dev sign-in link" }).click();
+  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await expect(page).toHaveURL(/\/account/);
   await page.goto("/tracker");
 
   // Thirty-second background, then the board.

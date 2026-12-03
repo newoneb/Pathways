@@ -8,6 +8,7 @@ import type { Db } from "./db";
 import { emailConfigured, sendEmail } from "./email";
 import { sessionSecret, siteUrl } from "./env";
 import { PLACEHOLDER_DOMAIN } from "./submit";
+import { magicLinkUrl } from "./verify";
 
 export const REMINDER_INTERVAL_DAYS = 365;
 export const MAX_PER_RUN = 100;
@@ -36,7 +37,7 @@ export async function sendReminders(db: Db, now = new Date()): Promise<{ due: nu
   let sent = 0;
   for (const u of due) {
     const { token } = await startEmailVerification(db, u.email, now);
-    const link = `${siteUrl()}/api/auth/verify?token=${encodeURIComponent(token)}&next=/checkin`;
+    const link = magicLinkUrl(siteUrl(), token, "/checkin");
     const ok = await sendEmail({
       to: u.email,
       subject: "A year on: how is it going?",
