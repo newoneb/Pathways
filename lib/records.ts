@@ -134,7 +134,7 @@ const MAJOR_SYNONYMS: Record<string, string> = {
   "computer science": "11", "information science": "11", "data science": "30", "cognitive science": "30", neuroscience: "26",
   mathematics: "27", "applied mathematics": "27", statistics: "27", "computer science and mathematics": "11",
   physics: "40", chemistry: "40", engineering: "14", "mechanical engineering": "14", "electrical engineering": "14", "nuclear engineering": "14",
-  art: "50", "fine arts": "50", "studio art": "50", "industrial design": "50", design: "50", "graphic design": "50", architecture: "04",
+  art: "50", "art history": "50", "history of art": "50", "fine arts": "50", "studio art": "50", "industrial design": "50", design: "50", "graphic design": "50", architecture: "04",
   "english language": "23", "english language and literature": "23", literature: "23", "international business": "52", leadership: "52",
   philosophy: "38", "religious studies": "38", history: "54", english: "23", classics: "16", russian: "16", spanish: "16", "public policy": "44",
 };

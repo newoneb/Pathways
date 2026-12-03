@@ -15,16 +15,24 @@ type PdlExperience = { company: string | null; title: string | null; industry: s
 type PdlEducation = { school: string | null; degrees: string[]; majors: string[]; start_date: string | null; end_date: string | null };
 type PdlProfile = { name?: string; linkedin_url?: string; experience?: PdlExperience[]; education?: PdlEducation[] };
 
-export type ProposedJob = { i: number; org: string; title: string; start: number; end: number | null; kind: "job" | "internship" | "campus" | "program" | "before"; trackSlug: string | null; include: boolean; note: string };
+export type ProposedJob = { i: number; org: string; title: string; start: number; end: number | null; kind: "job" | "internship" | "campus" | "program" | "before" | "side"; trackSlug: string | null; include: boolean; note: string };
 export type Proposed = {
   key: number; name: string; url: string | null; // admin review only, never stored
   schoolId: number | null; schoolLabel: string | null; schoolRaw: string | null;
-  gradYear: number | null; degreeLevel: string; majorCip2: string | null; majorRaw: string | null;
+  gradYear: number | null; degreeLevel: string; majorCip2: string | null; majorRaw: string | null; secondMajorCip2: string | null; majorsListed: string[];
   jobs: ProposedJob[]; warnings: string[];
 };
-export type Decision = { key: number; consent: string; gpaBand: string; schoolId?: number | null; gradYear?: number | null; majorCip2?: string | null; degreeLevel?: string; include: number[] };
+// fields: the admin's choice of recruiting field for an internship, by job index (overrides the proposal).
+export type Decision = { key: number; consent: string; gpaBand: string; schoolId?: number | null; gradYear?: number | null; majorCip2?: string | null; secondMajorCip2?: string | null; degreeLevel?: string; include: number[]; fields?: Record<number, string> };
 
 const year = (d: string | null | undefined) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
+/** "2025-06" → a month count, so "before college" can tell June from September. A bare year uses `month`. */
+const ym = (d: string | null | undefined, month: number) => {
+  const y = year(d);
+  if (y === null) return null;
+  const m = d && /^\d{4}-(\d{2})/.test(d) ? Number(d.slice(5, 7)) : month;
+  return y * 12 + (m - 1);
+};
 const NOT_COLLEGE = /high school|\bschool$|academy|yeshiv|program\b|programme|scholars|lyceum|baccalaureate|training|summer|global youth|launchx|ja worldwide|\bsar\b|ramaz|collegiate school|torahtech|machon|mesivta|tikvah|seo \(|greenwood project/i;
 const CAMPUS_ORG = /tamid|gotham chi|fershman|yavneh|pi beta phi|fraternity|sorority|undergraduate|student|club|society|investment fund|venture fund|clean energy group|hues|uchicago bold|institute of politics|campus/i;
 const CAMPUS_TITLE = /^(member|fund member|president|vice president|board|board member|chapter president|head of|director of|project manager|consultant|fund analyst|research analyst|social co-chair|conferences team|writer)/i;
@@ -32,15 +40,20 @@ const CAMPUS_TITLE = /^(member|fund member|president|vice president|board|board 
 const NOT_A_SCHOOL = /\b(inc|llc|ltd|plc|gmbh|corp|corporation|company|group)\b\.?\s*$|^mondosoft$/i;
 // Programs, scholarships and mentorships are not offers.
 const PROGRAM = /participant|mentorship|scholar\b|online scholar|insight (day|week|program)|spring week|\bfellow\b|accelerator member|^member$|\bdelegate\b|\bcandidate\b|^(?!.*(board|technical staff)).*\bmember\b/i;
+// Volunteering, judging, mentoring, tutoring and summer-camp jobs aren't career steps.
+const SIDE_ROLE = /\b(volunteer|judge|juror|mentor|teaching assistant|tutor|ambassador|counsel?lor)\b/i;
+const CAMP_ORG = /\bcamp\b/i;
 const INTERN = /\b(intern|internship|extern|mba|summer analyst|summer associate|winter analyst|winter .* analyst|sophomore .* analyst|summer \d{4}|incoming \d{4}|trainee|student)\b/i;
 
 /** Which recruiting goal an internship title points to, if any. */
 export function trackOf(title: string, industry: string | null): string | null {
   // The title decides first; the provider's industry label only breaks ties.
   // An industry label alone is only trusted for finance and consulting (an "Intern" at a software company could be anything).
-  const fromIndustry = industry ? trackFrom(industry) : null;
+  const fromIndustry = industry && !ambiguousFundLabel(industry) ? trackFrom(industry) : null;
   return trackFrom(title) ?? (fromIndustry && ["investment-banking", "private-equity", "venture-capital", "management-consulting"].includes(fromIndustry) ? fromIndustry : null);
 }
+/** LinkedIn's "Venture Capital & Private Equity" industry covers both fields, so it can't pick one. */
+export const ambiguousFundLabel = (industry: string | null) => Boolean(industry && /venture/i.test(industry) && /private equity/i.test(industry));
 function trackFrom(text: string): string | null {
   const s = text.toLowerCase();
   if (/quant/.test(s)) return "quant-trading";
@@ -51,7 +64,8 @@ function trackFrom(text: string): string | null {
   if (/sales (and|&) trading|global markets|trading/.test(s)) return "sales-trading";
   if (/consult/.test(s)) return "management-consulting";
   if (/corporate development|corp dev/.test(s)) return "corporate-development";
-  if (/software|developer|engineer|machine learning/.test(s)) return "big-tech-swe";
+  // "Program Developer" at a summer camp is not software.
+  if (/software|\bswe\b|machine learning|\b(full[- ]?stack|front[- ]?end|back[- ]?end|web|mobile|ios|android|app|game) developer|engineer/.test(s)) return "big-tech-swe";
   if (/product manag/.test(s)) return "product-management";
   return null;
 }
@@ -133,22 +147,40 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
     const school = main?.school ? await findSchool(main.school) : null;
     if (!main) warnings.push("No college found: pick the school.");
     else if (!school) warnings.push(`"${main.school}" isn't in the directory: pick the school.`);
+    // When the college has no dates, finishing secondary school is the best clue to when college started.
+    const schoolEnd = (p.education ?? []).filter((e) => e.school && !eds.includes(e) && year(e.end_date)).map((e) => e.end_date!).sort().pop() ?? null;
     let gradYear = year(main?.end_date ?? null);
     if (main && !gradYear && year(main.start_date)) {
       gradYear = year(main.start_date)! + 4;
       warnings.push(`Graduation year estimated as ${gradYear} from the start year: check it.`);
-    } else if (main && !gradYear) warnings.push("No graduation year listed.");
-    const majors = main?.majors ?? [];
+    } else if (main && !gradYear) warnings.push(schoolEnd ? `No graduation year listed (finished school in ${year(schoolEnd)}, so probably ${year(schoolEnd)! + 3} or ${year(schoolEnd)! + 4}).` : "No graduation year listed.");
+    const majors = (main?.majors ?? []).filter(Boolean);
+    const recognised = [...new Set(majors.map((m) => majorToCip(m)).filter((c): c is string => Boolean(c)))];
     const majorRaw = majors.find((m) => majorToCip(m)) ?? majors[0] ?? null;
-    const majorCip2 = majorRaw ? majorToCip(majorRaw) : null;
+    const majorCip2 = recognised[0] ?? null;
+    const secondMajorCip2 = recognised[1] ?? null;
     if (!majorCip2) warnings.push(majorRaw ? `Major "${majorRaw}" not recognised: pick it.` : "No major listed: pick it.");
+    if (majors.length > 1) warnings.push(`Several majors listed (${majors.join(", ")}): check which is the main one.`);
     const matchedBachelors = new Set<string>();
     for (const b of bachelor) {
       const m = b.school ? await findSchool(b.school) : null;
       if (m) matchedBachelors.add(m.label);
     }
     if (matchedBachelors.size > 1) warnings.push(`Bachelor's degrees listed at ${[...matchedBachelors].join(" and ")}; check the school.`);
-    const collegeStart = year(main?.start_date ?? null) ?? (gradYear ? gradYear - 4 : null);
+    const collegeStart = year(main?.start_date ?? null) ?? (gradYear ? gradYear - 4 : null) ?? year(schoolEnd);
+    // Month precision: a summer job that ends in June before a September start is still before college.
+    // Transfer students started college at their first university, not the one they'll graduate from. Only stays of
+    // six months or more that begin after secondary school ends count (not pre-college programs held at a university),
+    // and never a graduate degree.
+    const schoolEndMonth = ym(schoolEnd, 6);
+    const firstUniversity = eds
+      .filter((e) => /universit|college|institute/i.test(e.school ?? "") && !/master|mba|doctor|ph\.?d/i.test(degreeOf(e)))
+      .filter((e) => ym(e.start_date, 9) !== null && ym(e.end_date, 6) !== null && ym(e.end_date, 6)! - ym(e.start_date, 9)! >= 6)
+      .filter((e) => schoolEndMonth === null || ym(e.start_date, 9)! >= schoolEndMonth - 3)
+      .map((e) => ym(e.start_date, 9)!)
+      .sort((a, b) => a - b)[0];
+    const mainStart = ym(main?.start_date, 9) ?? (gradYear ? (gradYear - 4) * 12 + 8 : null) ?? ym(schoolEnd, 9);
+    const collegeStartMonth = firstUniversity !== undefined && (mainStart === null || firstUniversity < mainStart) ? firstUniversity : mainStart;
 
     const jobs: ProposedJob[] = [];
     for (const [i, x] of (p.experience ?? []).filter((e) => e.company && e.title && year(e.start_date)).entries()) {
@@ -160,26 +192,36 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
         let kind: ProposedJob["kind"] = PROGRAM.test(title) ? "program" : INTERN.test(title) ? "internship" : "job";
         const universityRole = /universit|college/i.test(org) && /member|student|ambassador|team|assistant at the office/i.test(title);
         if (CAMPUS_ORG.test(org) || universityRole || (CAMPUS_TITLE.test(title) && /higher education|professional training|non-profit/i.test(x.industry ?? ""))) kind = "campus";
-        if (collegeStart && (end ?? start) < collegeStart) kind = "before";
+        if (SIDE_ROLE.test(title) || CAMP_ORG.test(org)) kind = "side";
+        // Something still going on is never "before college": it carries on into it.
+        const lastMonth = x.end_date ? ym(x.end_date, 12) : null;
+        if (collegeStartMonth !== null && lastMonth !== null && lastMonth <= collegeStartMonth) kind = "before";
         // "Incoming Investment Banking Analyst" with no internship words is a full-time offer: it starts after graduating.
         // So is a current analyst role with no end date once they've graduated (providers often list the offer date as the start).
         const thisYear = new Date().getFullYear();
         const incomingFullTime = kind === "job" && (/^\s*incoming\b/i.test(title) || (end === null && gradYear !== null && gradYear <= thisYear && start >= gradYear - 1));
         // Otherwise, before graduation an analyst title is an internship unless it's clearly not one.
-        if (kind === "job" && !incomingFullTime && gradYear && start < gradYear && !/\b(co-?founder|founder|chief|ceo|managing director|managing partner|general partner)\b/i.test(title)) kind = "internship";
+        if (kind === "job" && !incomingFullTime && gradYear && start < gradYear && !/\b(co-?founder|founder|founding|chief|ceo|managing director|managing partner|general partner)\b/i.test(title)) kind = "internship";
         const startYear = incomingFullTime && gradYear ? Math.max(start, gradYear) : start;
         // Audit, tax and assurance internships don't belong to any goal we track, whatever the firm.
-        const trackSlug = kind === "internship" && !/audit|\btax\b|assurance|accounting/i.test(title) ? (trackOf(title, x.industry) ?? (await trackOfOrg(org))) : null;
+        // The title decides first, then what the directory knows about the firm, then the provider's industry label.
+        // LinkedIn's combined "Venture Capital & Private Equity" label is a guess between the two, so it's flagged.
+        const eligible = kind === "internship" && !/audit|\btax\b|assurance|accounting/i.test(title);
+        const guessed = eligible && !trackOf(title, null) && !(await trackOfOrg(org)) && ambiguousFundLabel(x.industry);
+        // With the combined label, the firm's name is the next clue; otherwise venture capital, as before, flagged.
+        const byName = /ventur|angel|seed|foundry|\bvc\b/i.test(org) ? "venture-capital" : /equity|buyout|secondar|credit/i.test(org) ? "private-equity" : "venture-capital";
+        const trackSlug = eligible ? (trackOf(title, null) ?? (await trackOfOrg(org)) ?? trackOf(title, x.industry) ?? (guessed ? byName : null)) : null;
         const include = kind === "job" || (kind === "internship" && trackSlug !== null);
         const note =
           kind === "job" ? "Job" :
-          kind === "internship" ? (trackSlug ? `Internship: counted as a successful ${trackSlug.replace(/-/g, " ")} attempt` : "Internship with no clear field: left out") :
-          kind === "campus" ? "Club or campus role: left out" : kind === "program" ? "Program or scholarship: left out" : "Before college: left out";
+          kind === "internship" ? (trackSlug ? `Internship: counted as a successful ${trackSlug.replace(/-/g, " ")} attempt${guessed ? " (the provider's label says PE or VC: check)" : ""}` : "Internship with no clear field: left out") :
+          kind === "campus" ? "Club or campus role: left out" : kind === "side" ? "Volunteer, camp or side role: left out" : kind === "program" ? "Program or scholarship: left out" : "Before college: left out";
         return { i, org, title: cleanTitle(title) || title, start: startYear, end: end !== null && end < startYear ? null : end, kind, trackSlug, include, note };
       })());
     }
     if (mba && main && mba !== main) warnings.push(`Also has an MBA (${mba.school}); this imports the bachelor's.`);
-    out.push({ key, name: p.name ?? `Person ${key + 1}`, url: p.linkedin_url ?? null, schoolId: school?.id ?? null, schoolLabel: school?.label ?? null, schoolRaw: main?.school ?? null, gradYear, degreeLevel: "bachelors", majorCip2, majorRaw, jobs, warnings });
+    if (!jobs.some((j) => j.include)) warnings.push("Nothing from college onward to import yet: tick something or skip them for now.");
+    out.push({ key, name: p.name ?? `Person ${key + 1}`, url: p.linkedin_url ?? null, schoolId: school?.id ?? null, schoolLabel: school?.label ?? null, schoolRaw: main?.school ?? null, gradYear, degreeLevel: "bachelors", majorCip2, majorRaw, secondMajorCip2, majorsListed: majors, jobs, warnings });
   }
   return out;
 }
@@ -198,9 +240,15 @@ export async function commitEnrichment(db: Db, text: string, decisions: Decision
     const chosen = p.jobs.filter((j) => d.include.includes(j.i));
     const positions = chosen.filter((j) => j.kind !== "internship").map((j) => ({ orgName: j.org, roleName: j.title, startYear: j.start, endYear: j.end && j.end >= j.start ? j.end : null }));
     const seen = new Set<string>();
+    // The admin's pick of field wins over the proposal; a ticked internship needs one.
+    const fieldOf = (j: ProposedJob) => {
+      const picked = d.fields?.[j.i];
+      return picked && tracks.has(picked) ? picked : j.trackSlug && tracks.has(j.trackSlug) ? j.trackSlug : null;
+    };
+    for (const j of chosen) if (j.kind === "internship" && !fieldOf(j)) errors.push(`Pick a field for "${j.title}" or untick it.`);
     const attempts = chosen
-      .filter((j) => j.kind === "internship" && j.trackSlug && tracks.has(j.trackSlug))
-      .map((j) => ({ trackId: tracks.get(j.trackSlug!)!, cycleYear: j.start - 1, stageReached: "offer", outcome: "offer_accepted", nextPositionIndex: null }))
+      .filter((j) => j.kind === "internship" && fieldOf(j))
+      .map((j) => ({ trackId: tracks.get(fieldOf(j)!)!, cycleYear: j.start - 1, stageReached: "offer", outcome: "offer_accepted", nextPositionIndex: null }))
       .filter((a) => (seen.has(`${a.trackId}|${a.cycleYear}`) ? false : (seen.add(`${a.trackId}|${a.cycleYear}`), true)));
     if (errors.length) {
       results.push({ key: d.key, ok: false, errors });
@@ -210,7 +258,8 @@ export async function commitEnrichment(db: Db, text: string, decisions: Decision
       {
         email: placeholderEmail(), attest13: true, attestAdultOrEnrolled: true,
         schoolId: d.schoolId !== undefined ? d.schoolId : p.schoolId, gradYear: d.gradYear ?? p.gradYear, degreeLevel: d.degreeLevel ?? p.degreeLevel,
-        majorCip2: d.majorCip2 ?? p.majorCip2 ?? "", gpaBand: d.gpaBand, interests: [], positions, attempts, referral: "enrichment",
+        majorCip2: d.majorCip2 ?? p.majorCip2 ?? "", secondMajorCip2: (d.secondMajorCip2 !== undefined ? d.secondMajorCip2 : p.secondMajorCip2) || null,
+        gpaBand: d.gpaBand, interests: [], positions, attempts, referral: "enrichment",
       },
       now,
       { gpaOptional: true },
