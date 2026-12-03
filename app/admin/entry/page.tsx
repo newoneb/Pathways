@@ -18,7 +18,7 @@ export default async function EntryPage() {
       <h1 className="headline">New entry</h1>
       <AdminNav current="/admin/entry" />
       <p className="max-w-[65ch] text-ink-2">Enter a career history someone shared with you. Partial is fine: add what they told you. Record how they agreed; it is stored privately with the record.</p>
-      <SubmitForm mode="admin" tracks={tracks.map((t) => ({ id: t.id, name: t.name }))} initialSchool={null} referral="founder" cities={await cityOptions(db)} />
+      <SubmitForm mode="admin" tracks={tracks.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))} initialSchool={null} referral="founder" cities={await cityOptions(db)} />
     </div>
   );
 }

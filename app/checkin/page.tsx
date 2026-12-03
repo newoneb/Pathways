@@ -1,5 +1,6 @@
 // Satisfaction check-in (brief §5): two minutes, private, once in a while. Feeds only the public totals.
 import Link from "next/link";
+import { TrackInput } from "@/components/FreeFields";
 import { PageHead } from "@/components/ExitsView";
 import { LoginForm } from "@/components/LoginForm";
 import { getDb } from "@/lib/db";
@@ -100,13 +101,7 @@ export default async function CheckinPage() {
             {LEAVE_INTENTS.map((l) => <option key={l} value={l}>{LEAVE_LABELS[l]}</option>)}
           </select>
         </label>
-        <label className="block">
-          <span className="label">If you could choose again, what would you pick instead? (skip if the same)</span>
-          <select name="alt" className="field" defaultValue="">
-            <option value="">The same, or not sure</option>
-            {tracks.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-        </label>
+        <TrackInput tracks={tracks} name="alt" value="" label="If you could choose again, what would you pick instead? (skip if the same)" optional />
         <button className="btn">Save my check-in</button>
       </form>
       <p className="mt-6 text-sm text-ink-2">See the totals: <Link href="/satisfaction" className="text-accent-ink underline">the Exits Satisfaction Index</Link>.</p>

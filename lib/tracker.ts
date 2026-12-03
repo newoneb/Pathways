@@ -2,8 +2,10 @@
 // dates), plus benchmarks against people who tracked the same goal (anonymous snapshot, K_MIN people).
 import { and, asc, desc, eq } from "drizzle-orm";
 import * as t from "../db/schema";
+import { findOrAddOrg } from "./auto-match";
 import { type Cohort, type Person, distOf } from "./cohort";
 import type { Db } from "./db";
+import { AUTO_ACCEPT, normalizeName } from "./normalize";
 import { K_MIN, bandCount, sharePct, type CountBand, type SafeDistribution } from "./privacy";
 import { APP_STAGES, STAGE_RANK, type AppStage } from "./taxonomy";
 
@@ -34,6 +36,11 @@ export async function addApp(db: Db, userId: string, input: { orgId?: number | n
   if (orgId) {
     const [o] = await db.select({ id: t.orgs.id }).from(t.orgs).where(eq(t.orgs.id, orgId));
     if (!o) orgId = null;
+  }
+  // A typed firm is matched or added (D-055), so it counts on the live board.
+  if (!orgId) {
+    const r = await normalizeName(db, "org", orgName);
+    orgId = r.id && r.confidence >= AUTO_ACCEPT ? r.id : await findOrAddOrg(db, orgName, null);
   }
   const [row] = await db
     .insert(t.applications)
@@ -213,3 +220,9 @@ export function insights(f: Funnel, convs: number, b: Bench): Insight[] {
 
 export const nextStage = (stage: AppStage): AppStage | null =>
   ({ interested: "applied", networking: "applied", applied: "first_round", online_test: "first_round", first_round: "final_round", final_round: "offer", offer: "accepted" } as Partial<Record<AppStage, AppStage>>)[stage] ?? null;
+
+/** Firms the person already tracks this cycle (for the board's "Tracking ✓"). */
+export async function trackedOrgIds(db: Db, userId: string, cycle: number): Promise<Set<number>> {
+  const rows = await db.select({ orgId: t.applications.orgId }).from(t.applications).where(and(eq(t.applications.userId, userId), eq(t.applications.cycleYear, cycle)));
+  return new Set(rows.map((r) => r.orgId).filter((x): x is number => x !== null));
+}

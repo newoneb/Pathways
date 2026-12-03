@@ -9,6 +9,7 @@ import { groupNode, joinPath, nodeLevel, orgNode, roleNode, typeNode } from "./n
 import { SMALL_ORG_MIN } from "./privacy";
 import { median, normalize0to100, shannonEntropy } from "./scoring";
 import { COMP_BANDS, HOURS_BANDS } from "./taxonomy";
+import { buildStageFacts, writeStageFacts } from "./board";
 import { buildCohortRows, countsAsVerified, writeCohortSnapshot } from "./cohort";
 
 export const OPTIONALITY_MIN_N = 20; // §17.3: normalize over nodes with n >= 20
@@ -229,8 +230,10 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
 
   const cohortRows = await buildCohortRows(db, included.map((p) => ({ id: p.id, userId: p.userId, verified: verified.get(p.id) ?? false })));
 
+  const stageRows = await buildStageFacts(db);
   await db.transaction(async (tx) => {
     await writeCohortSnapshot(tx, cohortRows);
+    await writeStageFacts(tx, stageRows);
     for (const table of [t.transitionsAgg, t.pathCountsAgg, t.trackOutcomesAgg, t.nodeStatsAgg, t.schoolStatsAgg, t.schoolTrackAgg]) {
       await tx.delete(table);
     }

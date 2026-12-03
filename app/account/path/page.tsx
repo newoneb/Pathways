@@ -1,13 +1,14 @@
 // Your path (brief §9, D-053): see everything you've added, fix mistakes, remove things, and add what's new.
 import Link from "next/link";
 import { PageHead } from "@/components/ExitsView";
+import { MajorInput } from "@/components/FreeFields";
 import { SchoolField } from "@/components/SchoolField";
 import { SubmitForm } from "@/components/SubmitForm";
 import { getDb } from "@/lib/db";
 import { ownPath } from "@/lib/path-edit";
 import { cityOptions, trackOptions } from "@/lib/queries";
 import { currentUserId } from "@/lib/session";
-import { CIP2, DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES, type GpaBand } from "@/lib/taxonomy";
+import { DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES, type GpaBand } from "@/lib/taxonomy";
 import { attemptAction, basicsAction, jobAction, offerAction, removeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +72,7 @@ export default async function YourPathPage({ searchParams }: { searchParams: Pro
           </div>
           <label className="block"><span className="label">Graduation year</span><input name="gradYear" type="number" defaultValue={p.gradYear} min={1960} max={year + 6} className="field tabular" required /></label>
           <label className="block"><span className="label">Degree</span><select name="degreeLevel" defaultValue={p.degreeLevel} className="field">{DEGREE_LEVELS.map((d) => <option key={d} value={d}>{DEGREE_TEXT[d] ?? d}</option>)}</select></label>
-          <label className="block"><span className="label">Major</span><select name="major" defaultValue={p.majorCip2} className="field">{Object.entries(CIP2).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
+          <MajorInput name="major" value={p.majorCip2} />
           <label className="block"><span className="label">GPA band</span><select name="gpa" defaultValue={p.gpaBand ?? ""} className="field" required>{p.gpaBand ? null : <option value="">Pick one</option>}{GPA_BANDS.map((g) => <option key={g} value={g}>{GPA_LABELS[g as GpaBand]}</option>)}</select></label>
           <div className="sm:col-span-2"><button className="btn">Save</button></div>
         </form>
@@ -159,7 +160,7 @@ export default async function YourPathPage({ searchParams }: { searchParams: Pro
         <h2 className="section-head">Add something new</h2>
         <p className="mt-1 text-ink-2">A new job, another recruiting attempt, an offer you got or turned down.</p>
         <div className="mt-6">
-          <SubmitForm mode="append" tracks={tracks.map((t) => ({ id: t.id, name: t.name }))} initialSchool={null} referral={null} cities={await cityOptions(db)} />
+          <SubmitForm mode="append" tracks={tracks.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))} initialSchool={null} referral={null} cities={await cityOptions(db)} />
         </div>
       </section>
 

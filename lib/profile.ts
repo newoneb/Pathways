@@ -14,7 +14,9 @@ export async function latestProfile(db: Db, userId: string) {
 export async function createBasicProfile(db: Db, userId: string, f: { schoolId: number | null; gradYear: number; degreeLevel: string; majorCip2: string; gpaBand: string; attestAdult: boolean }, now = new Date()) {
   if (!f.attestAdult) throw new Error("Contributing requires being 18+ or enrolled in college.");
   if (!Number.isInteger(f.gradYear) || f.gradYear < 1960 || f.gradYear > now.getFullYear() + 6) throw new Error("Graduation year looks wrong.");
-  if (!CIP2[f.majorCip2] || !(GPA_BANDS as readonly string[]).includes(f.gpaBand) || !(DEGREE_LEVELS as readonly string[]).includes(f.degreeLevel)) throw new Error("Check the form.");
+  if (!CIP2[f.majorCip2]) throw new Error("Type your major (for example economics), then pick from the list if it isn't recognised.");
+  if (!(GPA_BANDS as readonly string[]).includes(f.gpaBand)) throw new Error("Pick your GPA band.");
+  if (!(DEGREE_LEVELS as readonly string[]).includes(f.degreeLevel)) throw new Error("Pick your degree.");
   const [user] = await db.select({ verifiedAt: t.users.verifiedAt }).from(t.users).where(eq(t.users.id, userId));
   const [p] = await db
     .insert(t.profiles)

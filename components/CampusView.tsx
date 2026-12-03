@@ -9,10 +9,11 @@ import type { CampusReport } from "@/lib/campus";
 const dash = (v: string) => v.replace(/(\d)-(\d)/g, "$1–$2");
 
 export function CampusView({
-  report, schoolName, schoolSlug, classYear, invite, full, pseo,
+  report, schoolName, schoolSlug, classYear, invite, full, pseo, club = false,
 }: {
   report: CampusReport; schoolName: string; schoolSlug: string; classYear: number | null; invite: string; full: boolean;
   pseo: { items: { label: string; pct: number }[]; source: string; cohort: string } | null;
+  club?: boolean; // a club's placements page (D-058): same tables, club wording, no class pages
 }) {
   const limit = full ? undefined : 3;
   const ok = report.reliability.status === "ok";
@@ -24,7 +25,7 @@ export function CampusView({
         <DemoBanner show={report.demo} />
         {!ok ? (
           <NotEnough cta={`Add your path for ${schoolName}`} href={invite.replace(/^https?:\/\/[^/]+/, "")}>
-            Fewer than five verified students from {who} have mapped their paths so far, so there&apos;s nothing we can show without risking someone being identified. Each path added brings the census closer.
+            {club ? <>Fewer than five members of {schoolName} have added their paths so far, so there&apos;s nothing we can show without risking someone being identified. Share the invite link with the club: each path brings the page closer.</> : <>Fewer than five verified students from {who} have mapped their paths so far, so there&apos;s nothing we can show without risking someone being identified. Each path added brings the census closer.</>}
           </NotEnough>
         ) : (
           <>
@@ -74,6 +75,11 @@ export function CampusView({
                     <div key={t.trackId} className="space-y-2">
                       <h3 className="font-sans text-base font-semibold">After no {t.track} offer</h3>
                       <Breakdown dist={t.instead} limit={limit} head="Next role" />
+                      {!club && t.slug ? (
+                        <Link href={`/reports/${schoolSlug}/${t.slug}`} className="inline-block text-sm font-semibold text-accent-ink underline">
+                          Share this as a report card
+                        </Link>
+                      ) : null}
                     </div>
                   ))}
               </Section>
@@ -134,13 +140,13 @@ export function CampusView({
           ) : null}
         </section>
         <section>
-          <h2 className="border-t-2 border-ink pt-3 font-sans text-base font-semibold">Invite your classmates</h2>
-          <p className="mt-2 text-ink-2">Paths added through this link count toward {schoolName}&apos;s census. The more people add theirs, the more of these numbers can be shown.</p>
+          <h2 className="border-t-2 border-ink pt-3 font-sans text-base font-semibold">{club ? "Invite members" : "Invite your classmates"}</h2>
+          <p className="mt-2 text-ink-2">{club ? <>Members who join through this link and add their paths count toward this page. Nobody sees who joined.</> : <>Paths added through this link count toward {schoolName}&apos;s census. The more people add theirs, the more of these numbers can be shown.</>}</p>
           <div className="mt-3">
             <CopyLink url={invite} />
           </div>
         </section>
-        {!classYear && p.classes.length ? (
+        {!club && !classYear && p.classes.length ? (
           <section>
             <h2 className="border-t-2 border-ink pt-3 font-sans text-base font-semibold">Class pages</h2>
             <ul className="mt-2 flex flex-wrap gap-2">

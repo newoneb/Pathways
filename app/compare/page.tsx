@@ -1,4 +1,5 @@
 // Offer and career comparison (brief §2): side by side, what tended to happen after each option.
+import { DecisionPrompt } from "@/components/DecisionPrompt";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -217,6 +218,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           ) : null}
         </div>
       </div>
+      {ready ? <DecisionPrompt page="compare" /> : null}
     </div>
   );
 }

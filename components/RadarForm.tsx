@@ -2,24 +2,15 @@
 // Plan B Radar inputs. A GET form: the result URL can be bookmarked. Nothing typed is stored.
 import { useState } from "react";
 import { Autocomplete, type Choice } from "./Autocomplete";
+import { TrackInput } from "./FreeFields";
 import { GPA_BANDS, GPA_LABELS, INTERESTS } from "@/lib/taxonomy";
 
-export function RadarForm({ tracks, d }: { tracks: { id: number; name: string }[]; d: { track: string; outcome: string; gpa: string; school: Choice; interests: string[] } }) {
+export function RadarForm({ tracks, d }: { tracks: { id: number; name: string; slug?: string }[]; d: { track: string; outcome: string; gpa: string; school: Choice; interests: string[] } }) {
   const [school, setSchool] = useState<Choice>(d.school);
   const [interests, setInterests] = useState<string[]>(d.interests);
   return (
     <form method="get" action="/plan-b" className="space-y-5 border-t-2 border-ink pt-4">
-      <label className="block">
-        <span className="label">What you went for</span>
-        <select name="track" defaultValue={d.track} className="field" required>
-          <option value="">Choose…</option>
-          {tracks.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <TrackInput tracks={tracks} name="track" value={d.track} label="What you went for" />
       <label className="block">
         <span className="label">How it went</span>
         <select name="outcome" defaultValue={d.outcome} className="field">

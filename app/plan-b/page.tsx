@@ -1,5 +1,6 @@
 // Plan B Radar (brief §4): alternatives ranked from what happened to people like you. Observed numbers and
 // AI-written explanations are labeled separately. The per-track Plan B pages stay below for search engines.
+import { DecisionPrompt } from "@/components/DecisionPrompt";
 import Link from "next/link";
 import { PageHead } from "@/components/ExitsView";
 import { Ref } from "@/components/Distribution";
@@ -45,7 +46,7 @@ export default async function PlanBRadar({ searchParams }: { searchParams: Promi
       </PageHead>
       <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <div className={result ? "order-last lg:order-none" : undefined}>
-          <RadarForm tracks={tracks.map((t) => ({ id: t.id, name: t.name }))} d={{ track: trackId ? String(trackId) : "", outcome, gpa, school: { id: school?.id ?? null, label: school?.name ?? "" }, interests }} />
+          <RadarForm tracks={tracks.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))} d={{ track: trackId ? String(trackId) : "", outcome, gpa, school: { id: school?.id ?? null, label: school?.name ?? "" }, interests }} />
         </div>
         <div className="min-w-0 space-y-12">
           {!result ? <div className="empty">Choose what you went for and press &ldquo;Show my Plan B options&rdquo;.</div> : null}
@@ -163,6 +164,7 @@ export default async function PlanBRadar({ searchParams }: { searchParams: Promi
           </Section>
         </div>
       </div>
+      {ran ? <DecisionPrompt page="radar" /> : null}
     </div>
   );
 }

@@ -3,7 +3,8 @@
 // is the shareable report. Nothing typed here is stored.
 import { useState } from "react";
 import { Autocomplete, type Choice } from "./Autocomplete";
-import { CIP2, GPA_BANDS, GPA_LABELS, ORG_TYPES, ORG_TYPE_LABELS } from "@/lib/taxonomy";
+import { MajorInput, TrackInput } from "./FreeFields";
+import { GPA_BANDS, GPA_LABELS, ORG_TYPES, ORG_TYPE_LABELS } from "@/lib/taxonomy";
 
 export type TwinsDefaults = {
   school: Choice; major: string; gpa: string; track: string; first: string;
@@ -23,23 +24,14 @@ function Radios({ name, value, options, onChange }: { name: string; value: strin
   );
 }
 
-export function TwinsForm({ defaults, tracks, compact = false }: { defaults: TwinsDefaults; tracks: { id: number; name: string }[]; compact?: boolean }) {
+export function TwinsForm({ defaults, tracks, compact = false }: { defaults: TwinsDefaults; tracks: { id: number; name: string; slug?: string }[]; compact?: boolean }) {
   const [school, setSchool] = useState<Choice>(defaults.school);
   return (
     <form method="get" action="/twins" className="space-y-5 border-t-2 border-ink pt-4">
       {!compact ? <h2 className="font-sans text-base font-semibold">Where you're starting from</h2> : null}
       <Autocomplete kinds="school" label="School" value={school} onChange={setSchool} name="school" allowFreeText={false} placeholder="Start typing your school" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <label className="block">
-          <span className="label">Major</span>
-          <select name="major" defaultValue={defaults.major} className="field">
-            {Object.entries(CIP2).map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <MajorInput name="major" value={defaults.major} />
         <label className="block">
           <span className="label">GPA band</span>
           <select name="gpa" defaultValue={defaults.gpa} className="field">
@@ -51,17 +43,7 @@ export function TwinsForm({ defaults, tracks, compact = false }: { defaults: Twi
           </select>
         </label>
       </div>
-      <label className="block">
-        <span className="label">What you're aiming for</span>
-        <select name="track" defaultValue={defaults.track} className="field">
-          <option value="">Not sure yet</option>
-          {tracks.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <TrackInput tracks={tracks} name="track" value={defaults.track} label="What you're aiming for" optional />
       {!compact ? (
         <label className="block">
           <span className="label">First job or internship, if any (optional)</span>

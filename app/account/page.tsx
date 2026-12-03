@@ -7,7 +7,11 @@ import { Fact } from "@/components/Insight";
 import { accountSummary } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { siteUrl } from "@/lib/env";
+import { alertsOf } from "@/lib/alerts";
+import { clubsOf } from "@/lib/clubs";
 import { inviteCode, latestProfile, pathSummary, remindersOn, savedLinksOf } from "@/lib/profile";
+import { leaveClubAction } from "@/app/clubs/actions";
+import { alertAction } from "@/app/live/actions";
 import { currentUserId } from "@/lib/session";
 import { confirmProfileAction, remindersAction } from "./actions";
 
@@ -38,6 +42,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const user = { reminders: await remindersOn(db, userId) };
   const code = await inviteCode(db, userId);
   const saved = await savedLinksOf(db, userId);
+  const [alerts, clubs] = await Promise.all([alertsOf(db, userId), clubsOf(db, userId)]);
   const verifiedCount = account.profiles.filter((p) => p.verifiedAt).length;
   return (
     <div className="max-w-3xl">
@@ -87,6 +92,45 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <button className="text-accent-ink underline">{user?.reminders ? "Turn off" : "Turn on"}</button>
           </p>
         </form>
+      </section>
+
+      <section className="mt-12 space-y-3" id="alerts">
+        <h2 className="section-head">Firm alerts</h2>
+        {alerts.length ? (
+          <ul className="divide-y divide-rule border-y border-rule">
+            {alerts.map((a) => (
+              <li key={a.orgId} className="flex items-center justify-between gap-3 py-2">
+                <Link href={`/exits/${a.slug}`} className="no-underline hover:underline">{a.org}</Link>
+                <form action={alertAction}>
+                  <input type="hidden" name="org" value={a.orgId} />
+                  <input type="hidden" name="off" value="1" />
+                  <input type="hidden" name="back" value="/account" />
+                  <button className="btn-quiet !min-h-9 text-sm text-ink-2">Stop</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-2">None yet. On the <Link href="/live" className="underline">live board</Link>, tap &quot;Alert me&quot; on a firm to get an email when it opens and three days before it closes.</p>
+        )}
+      </section>
+
+      <section className="mt-12 space-y-3" id="clubs">
+        <h2 className="section-head">Your clubs</h2>
+        {clubs.length ? (
+          <ul className="divide-y divide-rule border-y border-rule">
+            {clubs.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                <Link href={`/clubs/${c.slug}`} className="no-underline hover:underline">{c.name}</Link>
+                <form action={leaveClubAction}>
+                  <input type="hidden" name="club" value={c.id} />
+                  <button className="btn-quiet !min-h-9 text-sm text-ink-2">Leave</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="text-ink-2">Run a club? <Link href="/clubs/new" className="underline">Create its placements page</Link>: one invite link, and it fills in as members add their paths.</p>
       </section>
 
       <section className="mt-12 space-y-3">

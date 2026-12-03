@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { majorToCip, placeholderEmail } from "./records";
 import { orgTypeFromIndustry } from "./roles";
+import { trackFrom } from "./track-match";
 import { search } from "./search";
 import { saveSubmission, validateSubmission, type EntryMeta } from "./submit";
 import { GPA_BANDS } from "./taxonomy";
@@ -55,40 +56,6 @@ export function trackOf(title: string, industry: string | null): string | null {
 }
 /** LinkedIn's "Venture Capital & Private Equity" industry covers both fields, so it can't pick one. */
 export const ambiguousFundLabel = (industry: string | null) => Boolean(industry && /venture/i.test(industry) && /private equity/i.test(industry));
-function trackFrom(text: string): string | null {
-  const s = text.toLowerCase();
-  if (/quant/.test(s)) return /research/.test(s) ? "quant-research" : "quant-trading";
-  if (/growth equity/.test(s)) return "growth-equity";
-  if (/venture|\bvc\b/.test(s)) return "venture-capital";
-  if (/transaction advisory|deal advisory|valuation/.test(s)) return "transaction-advisory";
-  if (/private credit|credit invest|direct lending|debt strateg/.test(s)) return "private-credit";
-  if (/investment bank|\bib\b|m&a|mergers|capital markets|restructuring|leveraged finance/.test(s)) return "investment-banking";
-  if (/private equity|search fund|buyout/.test(s)) return "private-equity";
-  if (/equity research/.test(s)) return "equity-research";
-  if (/hedge fund/.test(s)) return "hedge-funds";
-  if (/family office/.test(s)) return "family-office";
-  if (/wealth|private bank|private client/.test(s)) return "wealth-management";
-  if (/asset management|investment management|investment analyst|portfolio/.test(s)) return "asset-management";
-  if (/real estate|\breit\b/.test(s)) return "real-estate";
-  if (/commercial bank|corporate bank|credit analyst/.test(s)) return "commercial-banking";
-  if (/sales (and|&) trading|global markets|trading/.test(s)) return "sales-trading";
-  if (/audit|assurance|\btax\b|accounting/.test(s)) return "accounting-audit";
-  if (/actuar|insurance/.test(s)) return "actuarial-insurance";
-  if (/consult/.test(s)) return "management-consulting";
-  if (/corporate development|corp dev/.test(s)) return "corporate-development";
-  if (/corporate finance|fp&a|financial planning|finance intern/.test(s)) return "corporate-finance";
-  if (/chief of staff/.test(s)) return "chief-of-staff";
-  if (/strategy|bizops|business operations/.test(s)) return "strategy-operations";
-  if (/data scien|data analy/.test(s)) return "data-science";
-  if (/software|\bswe\b|machine learning|\b(full[- ]?stack|front[- ]?end|back[- ]?end|web|mobile|ios|android|app|game) developer|engineer/.test(s)) return "big-tech-swe";
-  if (/product manag/.test(s)) return "product-management";
-  if (/marketing|brand/.test(s)) return "marketing";
-  if (/\bsales\b|account exec|business development/.test(s)) return "tech-sales";
-  if (/policy|legislative|government|congress|senate/.test(s)) return "public-policy-government";
-  if (/research (assistant|intern|fellow)/.test(s)) return "academic-research";
-  if (/teach/.test(s)) return "teaching";
-  return null;
-}
 
 /** "Incoming Summer 2027 Analyst" → 2027; otherwise the listed start year. */
 const titleYear = (title: string) => {

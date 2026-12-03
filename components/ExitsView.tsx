@@ -59,7 +59,7 @@ export function ExitsBody({
     dest.status === "ok"
       ? [
           ...dest.items.slice(0, full ? 8 : FREE_ITEMS).map((i) => ({ label: i.label, pct: i.pct })),
-          ...(full && dest.other ? [{ label: "Other paths, combined", pct: dest.other.pct }] : []),
+          ...(full && dest.other ? [{ label: "Everything else", pct: dest.other.pct }] : []),
         ]
       : [];
   return (

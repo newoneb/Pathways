@@ -1,6 +1,7 @@
 // Recruiting dashboard (brief §3): your applications, networking and offers, benchmarked against people
 // who went for the same goal. Private: only you see your rows; others only ever see totals.
 import Link from "next/link";
+import { currentCycle } from "@/lib/board";
 import { BasicProfileForm } from "@/components/BasicProfileForm";
 import { BAND_TEXT, Ref } from "@/components/Distribution";
 import { PageHead } from "@/components/ExitsView";
@@ -17,9 +18,10 @@ import { benchmark, eventsFor, funnel, insights, listApps, listConversations } f
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Recruiting tracker", description: "Track applications, interviews, networking and offers in one place, and see how your recruiting compares with people who went for the same goal." };
 
-export default async function TrackerPage({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
+export default async function TrackerPage({ searchParams }: { searchParams: Promise<{ cycle?: string; error?: string }> }) {
   const userId = await currentUserId();
-  const thisYear = new Date().getFullYear();
+  // Applications are filed by the summer they are for, like the live board ("Summer 2028", D-056).
+  const thisYear = currentCycle();
   if (!userId) {
     return (
       <div className="max-w-4xl">
@@ -60,12 +62,12 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   return (
     <div>
       <PageHead title="Recruiting tracker">
-        <p className="standfirst mt-4">Your {cycle} recruiting in one place. Only you can see this page.</p>
+        <p className="standfirst mt-4">Your summer {cycle} recruiting in one place. Only you can see this page. Find firms to track on the <Link href="/live" className="underline">live board</Link>.</p>
       </PageHead>
       <nav aria-label="Recruiting cycle" className="mt-6 flex flex-wrap gap-2">
         {cycles.map((y) => (
           <Link key={y} href={`/tracker?cycle=${y}`} aria-pressed={y === cycle} className="seg inline-block no-underline">
-            {y}
+            Summer {y}
           </Link>
         ))}
       </nav>
@@ -74,6 +76,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         <section className="mt-10 space-y-3">
           <h2 className="section-head">First, thirty seconds of background</h2>
           <p className="max-w-[65ch] text-ink-2">School, class, major and GPA band let us compare your recruiting with people like you, and let your data help them in return (only ever as totals).</p>
+          {sp.error ? <p className="mb-4 border border-alert bg-alert-tint p-3 text-alert" role="alert">{sp.error.slice(0, 200)}</p> : null}
           <BasicProfileForm />
         </section>
       ) : null}
@@ -83,7 +86,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
           <TrackerBoard
             apps={apps.map((a) => ({ ...a, stage: a.stage as App["stage"], appliedOn: a.appliedOn, stageOn: a.stageOn }))}
             convs={convs.map((c) => ({ id: c.id, orgName: c.orgName, kind: c.kind, occurredOn: c.occurredOn, ledToReferral: c.ledToReferral }))}
-            tracks={tracks.map((x) => ({ id: x.id, name: x.name }))}
+            tracks={tracks.map((x) => ({ id: x.id, name: x.name, slug: x.slug }))}
             defaultTrack={mainTrack ? String(mainTrack) : ""}
             cycleYear={cycle}
             canRecordOffers={Boolean(profile)}

@@ -32,7 +32,7 @@ export type PositionInput = {
   orgTypeHint?: string | null;
 };
 export type AttemptInput = { trackId: number; cycleYear: number; stageReached: string; outcome: string; nextPositionIndex?: number | null };
-export type OfferInput = { orgId: number; roleId?: number | null; trackId?: number | null; cycleYear: number; decision: string; reasons: string[]; compBand?: string | null };
+export type OfferInput = { orgId: number; orgName?: string; roleId?: number | null; trackId?: number | null; cycleYear: number; decision: string; reasons: string[]; compBand?: string | null };
 const MAX_OFFERS = 10;
 export type SubmissionInput = {
   email: string;
@@ -137,7 +137,8 @@ export function validateSubmission(raw: unknown, now: Date, opts: { gpaOptional?
     const n = i + 1;
     const reasons = Array.isArray(o.reasons) ? [...new Set(o.reasons.filter((x): x is string => typeof x === "string"))] : [];
     const off: OfferInput = {
-      orgId: o.orgId as number,
+      orgId: (isInt(o.orgId, 1, 1e9) ? o.orgId : 0) as number, // 0: typed name, resolved on save (D-059)
+      orgName: optStr(o.orgName, 120),
       roleId: isInt(o.roleId, 1, 1e9) ? o.roleId : null,
       trackId: isInt(o.trackId, 1, 1e9) ? o.trackId : null,
       cycleYear: o.cycleYear as number,
@@ -145,7 +146,7 @@ export function validateSubmission(raw: unknown, now: Date, opts: { gpaOptional?
       reasons,
       compBand: optStr(o.compBand) ?? null,
     };
-    if (!isInt(off.orgId, 1, 1e9)) errors.push(`Offer ${n}: pick the employer from the list.`);
+    if (!isInt(off.orgId, 1, 1e9) && !off.orgName) errors.push(`Offer ${n}: add the employer.`);
     if (!isInt(off.cycleYear, 1960, year + 1)) errors.push(`Offer ${n}: year looks wrong.`);
     if (!OFFER_DECISIONS.includes(off.decision as never)) errors.push(`Offer ${n}: pick what you decided.`);
     if (reasons.length > 3 || reasons.some((x) => !OFFER_REASONS.includes(x as never))) errors.push(`Offer ${n}: pick up to 3 reasons from the list.`);
@@ -243,6 +244,14 @@ async function resolvePath(db: Db, v: Pick<SubmissionInput, "positions" | "attem
     resolved.push({ orgId: orgId ?? (await idFor(db, "org", "orgs")), groupId, roleId: roleId ?? (await idFor(db, "role", "roles")), queue });
   }
   const trackIds = [...v.attempts.map((a) => a.trackId), ...(v.originalTrackId ? [v.originalTrackId] : []), ...(v.offers ?? []).map((o) => o.trackId).filter((x): x is number => Boolean(x))];
+  // Offers from a firm typed by name: match it or add it, like jobs (D-055, D-059).
+  for (const o of v.offers ?? []) {
+    if (o.orgId || !o.orgName) continue;
+    const r = await normalizeName(db, "org", o.orgName, { llm: deps.llm });
+    const id = r.id && r.confidence >= AUTO_ACCEPT ? r.id : await findOrAddOrg(db, o.orgName, null);
+    if (!id) throw new Error("Unknown offer employer");
+    o.orgId = id;
+  }
   const offerOrgIds = (v.offers ?? []).map((o) => o.orgId);
   if (offerOrgIds.length) {
     const okOrgs = new Set((await db.select({ id: t.orgs.id }).from(t.orgs).where(inArray(t.orgs.id, offerOrgIds))).map((r) => r.id));

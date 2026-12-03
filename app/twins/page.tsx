@@ -1,4 +1,5 @@
 // Career Twins (brief §1): people who started where you are, and how it actually went for them.
+import { DecisionPrompt } from "@/components/DecisionPrompt";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CensusPanel } from "@/components/CensusPanel";
@@ -231,6 +232,7 @@ export default async function TwinsPage({ searchParams }: { searchParams: Promis
           ) : null}
         </div>
       </div>
+      {ok ? <DecisionPrompt page="twins" /> : null}
     </div>
   );
 }

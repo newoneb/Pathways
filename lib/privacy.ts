@@ -115,7 +115,10 @@ export function complementarySuppress(cells: Record<string, number>, groups: str
 
 /** One category of a breakdown. n = distinct profiles; nVerified = distinct verified profiles (C3). */
 export type DistInput = { key: string; n: number; nVerified: number };
-export type SafeItem = { key: string; band: CountBand; pct: number };
+/** `rollup` marks a named group of less common destinations (D-062); `sibling` says a more specific row from it is also listed. */
+export type SafeItem = { key: string; band: CountBand; pct: number; rollup?: { sibling: boolean } };
+/** Broader groups for a key, nearest first (lib/rollup.ts). */
+export type Ladder = (key: string) => string[];
 export type SafeDistribution =
   | { status: "suppressed"; message: string }
   | { status: "ok"; total: CountBand; items: SafeItem[]; other: { band: CountBand; pct: number } | null; multi?: boolean };
@@ -131,10 +134,12 @@ export function cellWeight(n: number, nVerified: number): number {
  * Turns raw category counts into what a page may show:
  *  - nothing at all when the whole breakdown has fewer than K_MIN verified profiles (rule 1);
  *  - small categories hidden, plus complementary cells so none can be backed out of the total (rule 2);
- *  - hidden categories merged into "Other" only when that merged cell itself reaches K_MIN;
+ *  - with a ladder (D-062), hidden categories are counted inside the nearest broader group that reaches K_MIN
+ *    ("Hedge funds and trading", then "Finance"), so less common destinations still get a name;
+ *  - whatever is left merged into "Other" only when that merged cell itself reaches K_MIN;
  *  - counts as bands and shares rounded to 5% (C2). Shares use verification weights.
  */
-export function safeDistribution(rows: DistInput[]): SafeDistribution {
+export function safeDistribution(rows: DistInput[], ladder?: Ladder): SafeDistribution {
   const clean = rows.filter((r) => Number.isFinite(r.nVerified) && Number.isFinite(r.n) && r.n > 0);
   const totalVerified = clean.reduce((s, r) => s + r.nVerified, 0);
   if (totalVerified < K_MIN) return { status: "suppressed", message: SUPPRESSED_MESSAGE };
@@ -144,14 +149,38 @@ export function safeDistribution(rows: DistInput[]): SafeDistribution {
   for (const r of clean) cells[r.key] = r.nVerified;
   const hidden = new Set(complementarySuppress(cells, [clean.map((r) => r.key)]));
 
-  const items: SafeItem[] = clean
-    .filter((r) => !hidden.has(r.key))
-    .sort((a, b) => cellWeight(b.n, b.nVerified) - cellWeight(a.n, a.nVerified) || (a.key < b.key ? -1 : 1))
-    .map((r) => ({ key: r.key, band: bandCount(r.nVerified), pct: sharePct(cellWeight(r.n, r.nVerified) / totalWeight) }));
+  type Shown = { key: string; n: number; nVerified: number; up: string[]; rollup: boolean };
+  const shown: Shown[] = clean.filter((r) => !hidden.has(r.key)).map((r) => ({ ...r, up: ladder ? ladder(r.key) : [], rollup: false }));
 
-  const hiddenRows = clean.filter((r) => hidden.has(r.key));
-  const otherVerified = hiddenRows.reduce((s, r) => s + r.nVerified, 0);
-  const otherWeight = hiddenRows.reduce((s, r) => s + cellWeight(r.n, r.nVerified), 0);
+  // Hidden categories climb the ladder one level at a time; a group is shown once it alone reaches K_MIN.
+  let pool = clean.filter((r) => hidden.has(r.key)).map((r) => ({ ...r, up: ladder ? ladder(r.key) : [] }));
+  const depth = Math.max(0, ...pool.map((r) => r.up.length));
+  for (let level = 0; level < depth; level++) {
+    const groups = new Map<string, typeof pool>();
+    for (const r of pool) {
+      const g = r.up[level];
+      if (!g || cells[g] !== undefined) continue; // a group never shares a name with a real category
+      groups.set(g, [...(groups.get(g) ?? []), r]);
+    }
+    for (const [g, members] of groups) {
+      const v = members.reduce((s, r) => s + r.nVerified, 0);
+      if (v < K_MIN) continue;
+      shown.push({ key: g, n: members.reduce((s, r) => s + r.n, 0), nVerified: v, up: members[0].up.slice(level + 1), rollup: true });
+      const taken = new Set(members);
+      pool = pool.filter((r) => !taken.has(r));
+    }
+  }
+
+  const items: SafeItem[] = shown
+    .sort((a, b) => cellWeight(b.n, b.nVerified) - cellWeight(a.n, a.nVerified) || (a.key < b.key ? -1 : 1))
+    .map((r) => {
+      const item: SafeItem = { key: r.key, band: bandCount(r.nVerified), pct: sharePct(cellWeight(r.n, r.nVerified) / totalWeight) };
+      if (r.rollup) item.rollup = { sibling: shown.some((o) => o !== r && o.up.includes(r.key)) };
+      return item;
+    });
+
+  const otherVerified = pool.reduce((s, r) => s + r.nVerified, 0);
+  const otherWeight = pool.reduce((s, r) => s + cellWeight(r.n, r.nVerified), 0);
   const other = otherVerified >= K_MIN ? { band: bandCount(otherVerified), pct: sharePct(otherWeight / totalWeight) } : null;
 
   return { status: "ok", total: bandCount(totalVerified), items, other };

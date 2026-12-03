@@ -15,10 +15,12 @@ export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // sessions last 30 days
 
 // Where a sign-in link may send someone afterwards: same-site paths from this list only, so a link
 // can't be turned into an open redirect.
-export const SIGN_IN_DESTINATIONS = ["/checkin", "/tracker", "/wrapped", "/account/path"] as const;
+export const SIGN_IN_DESTINATIONS = ["/checkin", "/tracker", "/wrapped", "/account/path", "/live", "/clubs/new"] as const;
 
 export function safeNext(next: string | null | undefined): string {
-  return next && (SIGN_IN_DESTINATIONS as readonly string[]).includes(next) ? next : "/account?verified=1";
+  if (next && (SIGN_IN_DESTINATIONS as readonly string[]).includes(next)) return next;
+  if (next && /^\/c\/[a-z0-9]{6,12}$/.test(next)) return next; // a club invite link (D-058)
+  return "/account?verified=1";
 }
 
 /**

@@ -15,7 +15,7 @@ export function Footer() {
           </p>
         </div>
         <ul className="grid grid-cols-2 gap-x-6 gap-y-1 sm:text-right">
-          {[["/satisfaction", "Satisfaction index"], ["/how-to-become", "How to become"], ["/wrapped", "Recruiting Wrapped"], ["/search", "Firms and schools"], ["/account", "Your account"], ["/privacy", "Privacy"]].map(([href, label]) => (
+          {[["/live", "Live recruiting"], ["/explore", "Explore"], ["/clubs/new", "Club pages"], ["/search", "Firms and schools"], ["/account", "Your account"], ["/privacy", "Privacy"]].map(([href, label]) => (
             <li key={href}>
               <Link href={href} className="underline">{label}</Link>
             </li>

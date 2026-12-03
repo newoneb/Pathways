@@ -8,6 +8,7 @@ import * as t from "../db/schema";
 import type { Db } from "./db";
 import { K_MIN, SMALL_ORG_MIN, SUPPRESSED_MESSAGE, bandCount, cellWeight, safeDistribution, sharePct, type CountBand, type DistInput, type SafeDistribution } from "./privacy";
 import { betaQuantile } from "./scoring";
+import { employerLadder, roleLadder, rollupLabel } from "./rollup";
 import { COMP_BANDS, HOURS_BANDS, ORG_TYPE_LABELS, gpaBandIndex, titleCase, type OrgType } from "./taxonomy";
 import { verificationWeight, type EmailType } from "./verify";
 
@@ -25,7 +26,7 @@ export type Facts = { positions: FactPosition[]; attempts: FactAttempt[]; offers
 
 export type CohortRow = {
   schoolId: number | null; schoolTier: number | null; gradYear: number; degreeLevel: string; majorCip2: string; gpaBand: string | null;
-  interests: string[]; verified: boolean; provenance: string; referral: string | null; facts: Facts;
+  interests: string[]; verified: boolean; provenance: string; referral: string | null; clubIds: number[]; facts: Facts;
 };
 
 /** Verified for counting: a verified .edu/work email, or a founder-entered / evidence-verified record (D-043). */
@@ -74,6 +75,7 @@ export async function buildCohortRows(db: Db, counted: { id: number; userId: str
   const appIds = apps.map((a) => a.id);
   const events = appIds.length ? await db.select({ applicationId: t.applicationEvents.applicationId, stage: t.applicationEvents.stage, on: t.applicationEvents.occurredOn }).from(t.applicationEvents).where(inArray(t.applicationEvents.applicationId, appIds)) : [];
   const convs = userIds.length ? await db.select({ userId: t.conversations.userId, applicationId: t.conversations.applicationId }).from(t.conversations).where(inArray(t.conversations.userId, userIds)) : [];
+  const memberships = userIds.length ? await db.select({ userId: t.clubMembers.userId, clubId: t.clubMembers.clubId }).from(t.clubMembers).where(inArray(t.clubMembers.userId, userIds)) : [];
 
   const group = <T, K>(rows: T[], key: (r: T) => K) => {
     const m = new Map<K, T[]>();
@@ -110,7 +112,8 @@ export async function buildCohortRows(db: Db, counted: { id: number; userId: str
     };
     return {
       schoolId: p.schoolId, schoolTier: p.schoolId !== null ? (tiers.get(p.schoolId) ?? null) : null, gradYear: p.gradYear, degreeLevel: p.degreeLevel, majorCip2: p.majorCip2, gpaBand: p.gpaBand,
-      interests: p.interests ?? [], verified: c.verified, provenance: p.provenance, referral: p.referral, facts,
+      interests: p.interests ?? [], verified: c.verified, provenance: p.provenance, referral: p.referral,
+      clubIds: memberships.filter((m) => m.userId === c.userId).map((m) => m.clubId), facts,
     };
   });
 }
@@ -227,14 +230,26 @@ export function reliability(people: Person[]): Reliability {
   };
 }
 
+/** A breakdown key, optionally with the broader groups it can be counted in when too rare to show alone (D-062). */
+export type DistKey = string | { key: string; up: string[] } | null | undefined;
+
 /** Counts one key per person (a person adds once per distinct key) and returns a safe distribution. */
-export function distOf(people: Person[], keysOf: (p: Person) => (string | null | undefined)[]): SafeDistribution {
+export function distOf(people: Person[], keysOf: (p: Person) => DistKey[]): SafeDistribution {
   const acc = new Map<string, { n: number; v: number }>();
+  const ladders = new Map<string, string[]>();
   let multi = false;
   let peopleN = 0;
   let peopleV = 0;
   for (const p of people) {
-    const keys = new Set(keysOf(p).filter((x): x is string => Boolean(x)));
+    const keys = new Set<string>();
+    for (const k of keysOf(p)) {
+      if (!k) continue;
+      if (typeof k === "string") keys.add(k);
+      else {
+        keys.add(k.key);
+        if (!ladders.has(k.key)) ladders.set(k.key, k.up);
+      }
+    }
     if (keys.size > 1) multi = true;
     if (keys.size) {
       peopleN += 1;
@@ -249,7 +264,8 @@ export function distOf(people: Person[], keysOf: (p: Person) => (string | null |
   }
   const rows: DistInput[] = [...acc].map(([key, a]) => ({ key, n: a.n, nVerified: a.v }));
   if (peopleV < K_MIN) return { status: "suppressed", message: SUPPRESSED_MESSAGE };
-  const dist = safeDistribution(rows);
+  // Groups only add up when each person is in one row, so ladders apply to single-key breakdowns.
+  const dist = safeDistribution(rows, !multi && ladders.size ? (key) => ladders.get(key) ?? [] : undefined);
   // A breakdown whose every named row had to be hidden says nothing; show the empty state instead.
   if (dist.status === "ok" && dist.items.length === 0) return { status: "suppressed", message: SUPPRESSED_MESSAGE };
   // When one person can fall in several rows (several goals, several reasons), the base is people, each
@@ -262,6 +278,8 @@ export function distOf(people: Person[], keysOf: (p: Person) => (string | null |
     });
     return { status: "ok", total: bandCount(peopleV), items, other: null, multi: true } as SafeDistribution;
   }
+  // Keys here are readable labels, so a group's key becomes its label.
+  if (dist.status === "ok") return { ...dist, items: dist.items.map((i) => (i.rollup ? { ...i, key: rollupLabel(i.key, i.rollup.sibling) } : i)) };
   return dist;
 }
 
@@ -303,6 +321,10 @@ export const orgTypeLabel = (type: string) => ORG_TYPE_LABELS[type as OrgType] ?
 export const familyLabel = (family: string) => titleCase(family);
 /** A role at a kind of employer, e.g. "Investment Banking Analyst · Banks". */
 export const roleKey = (x: { family: string; orgType: string }) => `${familyLabel(x.family)} · ${orgTypeLabel(x.orgType)}`;
+/** roleKey plus the broader groups it rolls up into when too rare to show alone (D-062). */
+export const roleKeyUp = (x: { family: string; orgType: string }) => ({ key: roleKey(x), up: roleLadder(x.family, x.orgType) });
+/** employerKey plus its broader groups (D-062). */
+export const employerKeyUp = (cohort: Cohort, orgId: number, orgType: string) => ({ key: employerKey(cohort, orgId, orgType), up: employerLadder(orgType) });
 /** An employer name, or its type when fewer than 15 verified people worked there (§14.5). */
 export function employerKey(cohort: Cohort, orgId: number, orgType: string): string {
   const org = cohort.orgs.get(orgId);

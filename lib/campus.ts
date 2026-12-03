@@ -1,6 +1,6 @@
 // Campus Recruiting Census (brief §7): a school's (or one class's) recruiting outcomes, all aggregated.
 import {
-  type Cohort, type Person, type Rate, bandRangeOf, distOf, employerKey, firstJob, orgTypeLabel, rateOf, reliability, roleKey,
+  type Cohort, type Person, type Rate, bandRangeOf, distOf, firstJob, orgTypeLabel, rateOf, reliability, roleKeyUp, employerKeyUp,
 } from "./cohort";
 import { K_MIN, type SafeDistribution } from "./privacy";
 import { COMP_BANDS } from "./taxonomy";
@@ -14,7 +14,11 @@ const aims = (cohort: Cohort, p: Person) =>
     .map((id) => cohort.tracks.get(id)?.name);
 
 export function campusReport(cohort: Cohort, schoolId: number, classYear: number | null = null, now = new Date()) {
-  const all = cohort.people.filter((p) => p.schoolId === schoolId);
+  return groupReport(cohort, cohort.people.filter((p) => p.schoolId === schoolId), classYear, now);
+}
+
+/** The same report for any group of people: a school, or a club's members (D-058). */
+export function groupReport(cohort: Cohort, all: Person[], classYear: number | null = null, now = new Date()) {
   const people = classYear ? all.filter((p) => p.gradYear === classYear) : all;
   const rel = reliability(people);
   const verified = people.filter((p) => p.verified).length;
@@ -35,7 +39,7 @@ export function campusReport(cohort: Cohort, schoolId: number, classYear: number
       instead: distOf(noOffer, (p) => {
         const a = latest(p, trackId)!;
         const pos = a.next !== null ? p.facts.positions[a.next] : firstJob(p);
-        return [pos ? roleKey(pos) : null];
+        return [pos ? roleKeyUp(pos) : null];
       }),
     };
   });
@@ -76,11 +80,11 @@ export function campusReport(cohort: Cohort, schoolId: number, classYear: number
     byTrack,
     employers: distOf(people, (p) => {
       const j = firstJob(p);
-      return [j ? employerKey(cohort, j.orgId, j.orgType) : null];
+      return [j ? employerKeyUp(cohort, j.orgId, j.orgType) : null];
     }),
     firstRoles: distOf(people, (p) => {
       const j = firstJob(p);
-      return [j ? roleKey(j) : null];
+      return [j ? roleKeyUp(j) : null];
     }),
     ambitions,
     timeline: distOf(people, (p) => p.facts.apps.map((a) => (a.month ? MONTHS[Number(a.month.slice(5, 7)) - 1] : null))),

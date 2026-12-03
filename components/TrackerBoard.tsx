@@ -2,6 +2,7 @@
 // The recruiting tracker (brief §3). Updating a status is one tap: "next stage" or "rejected".
 import { useState, useTransition } from "react";
 import { addAppAction, addConversationAction, deleteAppAction, deleteConversationAction, recordOfferAction, setStageAction, updateAppAction } from "@/app/tracker/actions";
+import { TrackInput } from "./FreeFields";
 import { Autocomplete, type Choice } from "./Autocomplete";
 import { APP_STAGES, APP_STAGE_LABELS, COMP_BANDS, CONVERSATION_KINDS, CONVERSATION_LABELS, OFFER_DECISIONS, OFFER_DECISION_LABELS, OFFER_REASONS, OFFER_REASON_LABELS, type AppStage } from "@/lib/taxonomy";
 
@@ -13,7 +14,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const daysSince = (d: string | null) => (d ? Math.max(0, Math.round((Date.now() - Date.parse(d)) / 86_400_000)) : null);
 const blank: Choice = { id: null, label: "" };
 
-export function TrackerBoard({ apps, convs, tracks, defaultTrack, cycleYear, canRecordOffers }: { apps: App[]; convs: Conv[]; tracks: { id: number; name: string }[]; defaultTrack: string; cycleYear: number; canRecordOffers: boolean }) {
+export function TrackerBoard({ apps, convs, tracks, defaultTrack, cycleYear, canRecordOffers }: { apps: App[]; convs: Conv[]; tracks: { id: number; name: string; slug?: string }[]; defaultTrack: string; cycleYear: number; canRecordOffers: boolean }) {
   const [pending, start] = useTransition();
   const [org, setOrg] = useState<Choice>(blank);
   const [track, setTrack] = useState(defaultTrack);
@@ -43,17 +44,7 @@ export function TrackerBoard({ apps, convs, tracks, defaultTrack, cycleYear, can
         }}
       >
         <Autocomplete kinds="org" label="Firm" value={org} onChange={setOrg} placeholder="Where did you apply?" />
-        <label className="block">
-          <span className="label">For</span>
-          <select className="field" aria-label="Goal" value={track} onChange={(e) => setTrack(e.target.value)}>
-            <option value="">Not sure</option>
-            {tracks.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <TrackInput tracks={tracks} value={track} onChange={setTrack} label="Goal" optional placeholder="e.g. banking, PE" />
         <label className="block">
           <span className="label">Stage</span>
           <select className="field" aria-label="Stage" value={stage} onChange={(e) => setStage(e.target.value as AppStage)}>
@@ -78,7 +69,7 @@ export function TrackerBoard({ apps, convs, tracks, defaultTrack, cycleYear, can
         </div>
       </form>
 
-      {apps.length === 0 ? <p className="empty">Nothing tracked for {cycleYear} yet. Add your first application above; it takes five seconds.</p> : null}
+      {apps.length === 0 ? <p className="empty">Nothing tracked for summer {cycleYear} yet. Add your first application above; it takes five seconds.</p> : null}
 
       {groups.map(([title, list]) =>
         list.length ? (

@@ -1,7 +1,8 @@
-// Home (brief §11): starts from the question people actually have, then routes them to the right answer.
+// Home (brief §11, restored in D-061): lots of real information up front, and a way to compare yourself straight away.
 import Link from "next/link";
 import { SearchBox } from "@/components/SearchBox";
 import { TwinsForm } from "@/components/TwinsForm";
+import { board, currentCycle, daysUntil } from "@/lib/board";
 import { getDb } from "@/lib/db";
 import { directoryCounts, orgsByName, planBTracks, schoolLeaderboard, trackOptions } from "@/lib/queries";
 
@@ -13,19 +14,33 @@ export const metadata = {
 
 const FIRMS = ["Goldman Sachs", "McKinsey & Company", "Blackstone", "Citadel", "Google", "Evercore"];
 const fmt = (n: number) => n.toLocaleString("en-US");
+const shortDate = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 const QUESTIONS: [string, string, string][] = [
   ["Which offer should I take?", "Compare employers, roles or industries by what happened next: exits, pay, hours, promotions and regret.", "/compare"],
-  ["What if I don't get it?", "Plan B Radar: where people like you went instead, and which alternatives fit what you enjoy.", "/plan-b"],
+  ["What if I don't get it?", "Where people like you went instead when plan A didn't work, and how it turned out.", "/plan-b"],
+  ["Who's recruiting right now?", "Which firms are open, when they close, and when students tracking them heard back.", "/live"],
   ["Is my recruiting on track?", "Track every application in one tap and see where your funnel narrows against people like you.", "/tracker"],
   ["Would they do it again?", "The Satisfaction Index: expectations against reality, by industry, role, employer and school.", "/satisfaction"],
   ["Where do people from my school end up?", "Each campus's recruiting census, with class pages and an invite link.", "/schools"],
   ["How do people actually become one?", "The routes people really took into a role, ranked by how many took them.", "/how-to-become"],
+  ["Where do my club's members land?", "A placements page for your club, filled in by members with no names attached.", "/clubs/new"],
 ];
 
 export default async function Home() {
   const db = await getDb();
-  const [tracks, leaders, counts, firms, planB] = await Promise.all([trackOptions(db), schoolLeaderboard(db, 5), directoryCounts(db), orgsByName(db, FIRMS), planBTracks(db)]);
+  const cycle = currentCycle();
+  const today = new Date().toISOString().slice(0, 10);
+  const [tracks, leaders, counts, firms, planB, live] = await Promise.all([
+    trackOptions(db),
+    schoolLeaderboard(db, 5),
+    directoryCounts(db),
+    orgsByName(db, FIRMS),
+    planBTracks(db),
+    board(db, cycle, { today }),
+  ]);
+  const openNow = live.filter((r) => r.postings.some((p) => p.status === "open"));
+  const recruiting = (openNow.length ? openNow : live).slice(0, 6);
   return (
     <div className="space-y-16 sm:space-y-20">
       <section className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -45,8 +60,12 @@ export default async function Home() {
           </div>
         </div>
         <div>
-          <p className="font-semibold">Find your career twins</p>
-          <TwinsForm compact tracks={tracks.map((t) => ({ id: t.id, name: t.name }))} defaults={{ school: { id: null, label: "" }, major: "45", gpa: "3.4-3.69", track: "", first: "", sm: "tier", gm: "near", um: true, ut: true, uf: false }} />
+          <p className="font-semibold">Compare yourself: find your career twins</p>
+          <TwinsForm
+            compact
+            tracks={tracks}
+            defaults={{ school: { id: null, label: "" }, major: "45", gpa: "3.4-3.69", track: "", first: "", sm: "tier", gm: "near", um: true, ut: true, uf: false }}
+          />
         </div>
       </section>
 
@@ -67,7 +86,28 @@ export default async function Home() {
         </ol>
       </section>
 
-      <div className="grid gap-x-10 gap-y-12 md:grid-cols-3">
+      <div className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
+        <section className="border-t-2 border-ink pt-3" aria-labelledby="live-now">
+          <h2 id="live-now" className="text-2xl">
+            <span className="live-dot" aria-hidden /> Recruiting now
+          </h2>
+          <ul className="mt-3">
+            {recruiting.map((r) => {
+              const p = r.postings.find((x) => x.status === "open") ?? r.postings[0];
+              const d = p?.deadline ? daysUntil(p.deadline, today) : null;
+              return (
+                <li key={r.org.id} className="flex min-h-11 items-center justify-between gap-3 border-b border-rule">
+                  <Link href={`/exits/${r.org.slug}`} className="min-w-0 truncate no-underline hover:text-accent-ink hover:underline">{r.org.name}</Link>
+                  <span className={`chip shrink-0 ${p?.status === "open" ? (d !== null && d <= 3 ? "chip-alert" : "chip-open") : p?.status === "expected" ? "chip-expected" : "chip-closed"}`}>
+                    {p?.status === "open" ? (p.deadline ? `Closes ${shortDate(p.deadline)}` : "Open") : p?.status === "expected" ? "Expected" : p ? "Closed" : "Tracked"}
+                  </span>
+                </li>
+              );
+            })}
+            {recruiting.length === 0 ? <li className="py-3 text-ink-2">Firms appear as they open for summer {cycle}.</li> : null}
+          </ul>
+          <Link href="/live" className="mt-3 inline-block text-sm font-semibold text-accent-ink underline">All firms, alerts and timelines</Link>
+        </section>
         <section className="border-t-2 border-ink pt-3">
           <h2 className="text-2xl">Exits by firm</h2>
           <ul className="mt-3">

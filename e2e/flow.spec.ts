@@ -35,6 +35,8 @@ async function apiSubmit(request: APIRequestContext, n: number, trackId: number,
 
 test("a visitor searches a firm, sees privacy-safe exits, and hits the give-to-get wall", async ({ page }) => {
   await page.goto("/");
+  // The homepage leads with real information and the compare box (D-061).
+  await expect(page.getByText("Compare yourself: find your career twins")).toBeVisible();
   await page.getByRole("combobox", { name: /search a firm/i }).fill("Everc");
   await page.getByRole("option", { name: /Evercore/ }).first().click();
   await expect(page).toHaveURL(/\/exits\/evercore$/);
@@ -63,7 +65,8 @@ test("a visitor submits a path in one flow, verifies, and unlocks full views", a
   await page.getByRole("option", { name: /Investment Banking Analyst/ }).first().click();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await page.getByLabel("I tried for").selectOption({ label: "Investment Banking" });
+  await page.getByLabel("I tried for").fill("IB");
+  await expect(page.getByText("Filed under Investment Banking")).toBeVisible();
   await page.getByLabel("How it turned out").selectOption({ label: "Got an offer and took it" });
   await page.getByLabel("What I did next").selectOption({ index: 1 });
   await page.getByRole("button", { name: "Continue" }).click();
@@ -201,12 +204,14 @@ test("a signed-in student tracks applications in one tap and shares a Wrapped ca
   // Thirty-second background, then the board.
   await page.getByRole("combobox", { name: "School" }).fill("University of Chi");
   await page.getByRole("option", { name: /University of Chicago/ }).first().click();
+  await page.getByRole("combobox", { name: "Major" }).fill("economics");
+  await expect(page.getByText("Filed under Social Sciences")).toBeVisible();
   await page.getByLabel(/18 or older/).check();
   await page.getByRole("button", { name: "Save and start tracking" }).click();
 
   await page.getByRole("combobox", { name: "Firm" }).first().fill("Everc");
   await page.getByRole("option", { name: /Evercore/ }).first().click();
-  await page.getByRole("combobox", { name: "Goal", exact: true }).selectOption({ label: "Investment Banking" });
+  await page.getByRole("combobox", { name: "Goal", exact: true }).fill("investment banking");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Investment Banking · Applied")).toBeVisible();
   await page.getByRole("button", { name: "→ First round" }).click();
@@ -233,4 +238,63 @@ test("Career Twins, comparisons, campus census and the satisfaction index render
   await expect(page.getByRole("heading", { name: "The index" })).toBeVisible();
   await page.goto("/plan-b?track=1&outcome=no_offer&gpa=3.4-3.69");
   await expect(page.getByRole("heading", { name: /Where people like you went after/ })).toBeVisible();
+});
+
+test("a student tracks a firm from the live board, turns on alerts, and starts a club page", async ({ page }) => {
+  await page.goto("/live");
+  const row = page.getByTestId("board-row").filter({ hasText: "Evercore" });
+  await expect(row.getByText(/Open · closes/)).toBeVisible();
+  // Tracking needs an account: the button sends you to sign in, then back to the board.
+  await row.getByRole("button", { name: "Track Evercore" }).click();
+  await expect(page).toHaveURL(/\/login\?next=%2Flive|\/login\?next=\/live/);
+  await expect(page.getByText(/track firms and get an email/i)).toBeVisible();
+  await page.getByLabel("Email").fill(`board-${Date.now()}@uchicago.edu`);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("link", { name: "Dev sign-in link" }).click();
+  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await expect(page).toHaveURL(/\/live/);
+
+  const again = page.getByTestId("board-row").filter({ hasText: "Evercore" });
+  await again.getByRole("button", { name: "Track Evercore" }).click();
+  await expect(page.getByTestId("board-row").filter({ hasText: "Evercore" }).getByRole("button", { name: "Tracking Evercore" })).toBeDisabled();
+  await page.getByTestId("board-row").filter({ hasText: "Evercore" }).getByRole("button", { name: "Email me about Evercore" }).click();
+  await expect(page.getByTestId("board-row").filter({ hasText: "Evercore" }).getByRole("button", { name: "Stop alerts for Evercore" })).toBeVisible();
+
+  // It's in their applications, and the alert is listed on their account.
+  await page.goto("/tracker");
+  await expect(page.getByText("Evercore").first()).toBeVisible();
+  await page.goto("/account");
+  await expect(page.locator("#alerts").getByRole("link", { name: "Evercore" })).toBeVisible();
+
+  // A club page, with an invite link for members.
+  await page.goto("/clubs/new");
+  await page.getByLabel("Club name").fill(`Test Investment Club ${Date.now()}`);
+  await page.getByRole("button", { name: "Create the page" }).click();
+  await expect(page.getByRole("status")).toContainText("Your page is live");
+  await expect(page.getByText(/Fewer than five members/)).toBeVisible();
+  const invite = await page.locator("input[readonly]").first().inputValue();
+  expect(invite).toMatch(/\/c\/[a-z0-9]{8}$/);
+});
+
+test("a Plan B report is shareable as an image, and the decision question takes an answer", async ({ page, request }) => {
+  await page.goto("/reports/all/investment-banking");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What happened when Plan A didn't work?");
+  const rows = page.getByTestId("report-rows").getByRole("listitem");
+  expect(await rows.count()).toBeGreaterThan(0);
+  // Rare destinations are named as groups, never one "combined" bucket (D-062).
+  await expect(page.getByTestId("report-rows")).not.toContainText(/combined/i);
+  const img = await request.get("/api/reports/all/investment-banking?size=wide");
+  expect(img.status()).toBe(200);
+  expect(img.headers()["content-type"]).toContain("image/png");
+  const story = await request.get("/api/reports/all/investment-banking?size=story&download=1");
+  expect(story.headers()["content-disposition"]).toContain("attachment");
+
+  // A school without enough of its own paths says so and shows similar schools instead.
+  await page.goto("/reports/university-of-chicago/investment-banking");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  await page.getByRole("button", { name: "Yes, it changed my plans" }).click();
+  await page.getByLabel(/What will you do differently/).fill("Applying to corporate development roles as well");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/Thank you/)).toBeVisible();
 });

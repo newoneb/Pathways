@@ -3,7 +3,7 @@
 import { inArray } from "drizzle-orm";
 import * as t from "../db/schema";
 import {
-  type Cohort, type FactPosition, type Person, distOf, employerKey, familyLabel, medianBandOf, medianOf, orgTypeLabel, rateOf, reliability, roleKey,
+  type Cohort, type FactPosition, type Person, distOf, employerKeyUp, familyLabel, medianBandOf, medianOf, orgTypeLabel, rateOf, reliability, roleKeyUp,
   type BandStat, type NumStat, type Rate, type Reliability, yearsToPromotion,
 } from "./cohort";
 import type { Db } from "./db";
@@ -93,8 +93,8 @@ export function compareOptions(cohort: Cohort, options: ResolvedOption[], goal: 
     return {
       option,
       reliability: reliability(people),
-      exits: distOf(movedOn, (p) => [roleKey(next(p)!)]),
-      exitEmployers: distOf(movedOn, (p) => [employerKey(cohort, next(p)!.orgId, next(p)!.orgType)]),
+      exits: distOf(movedOn, (p) => [roleKeyUp(next(p)!)]),
+      exitEmployers: distOf(movedOn, (p) => [employerKeyUp(cohort, next(p)!.orgId, next(p)!.orgType)]),
       yearsBeforeMoving: medianOf(movedOn, (p) => next(p)!.start - pos(p).start),
       switchedIndustry: rateOf(movedOn, (p) => next(p)!.orgType !== pos(p).orgType),
       payStart: medianBandOf(people, (p) => pos(p).comp, COMP_BANDS),

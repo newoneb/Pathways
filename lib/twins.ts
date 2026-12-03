@@ -1,8 +1,8 @@
 // Career Twins (brief §1): a cohort of people who started where you are, and what happened to them.
 // Criteria are explicit and adjustable; every number comes from the anonymous snapshot through lib/privacy.
 import {
-  type Cohort, type Criteria, type Person, aimedFor, distOf, orgTypeLabel, employerKey, familyLabel, filterCohort, firstJob, medianComp, medianOf,
-  observable, positionAt, rateOf, reliability, roleKey,
+  type Cohort, type Criteria, type Person, aimedFor, distOf, orgTypeLabel, familyLabel, filterCohort, firstJob, medianComp, medianOf,
+  observable, positionAt, rateOf, reliability, roleKey, roleKeyUp, employerKeyUp,
 } from "./cohort";
 import { CIP2, GPA_LABELS, OUTCOME_LABELS, TIER_LABELS, type GpaBand, type Outcome } from "./taxonomy";
 
@@ -65,11 +65,11 @@ export function twinsReport(cohort: Cohort, q: TwinsQuery, now = new Date()) {
   const rel = reliability(people);
   const role = (yearsOut: number) => (p: Person) => {
     const pos = positionAt(p, yearsOut);
-    return [pos ? roleKey(pos) : null];
+    return [pos ? roleKeyUp(pos) : null];
   };
   const employer = (yearsOut: number) => (p: Person) => {
     const pos = positionAt(p, yearsOut);
-    return [pos ? employerKey(cohort, pos.orgId, pos.orgType) : null];
+    return [pos ? employerKeyUp(cohort, pos.orgId, pos.orgType) : null];
   };
   const horizons = [1, 3, 5].map((y) => {
     const seen = observable(people, y, now);
@@ -99,7 +99,7 @@ export function twinsReport(cohort: Cohort, q: TwinsQuery, now = new Date()) {
       afterNoOffer: distOf(tried.filter((p) => outcomeOf(p) === "no_offer"), (p) => {
         const a = [...p.facts.attempts].filter((x) => x.trackId === tid).sort((x, y) => y.cycle - x.cycle)[0];
         const pos = a?.next !== null && a?.next !== undefined ? p.facts.positions[a.next] : firstJob(p);
-        return [pos ? roleKey(pos) : null];
+        return [pos ? roleKeyUp(pos) : null];
       }),
       // Original ambition vs where they are now (people who told us what they first aimed for).
       originalNow: distOf(original, (p) => {

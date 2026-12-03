@@ -75,7 +75,7 @@ export function Distribution({
   lockedHref = "/submit",
   caption,
   head,
-  otherLabel = "Other paths, combined",
+  otherLabel = "Everything else (each fewer than five people)",
 }: {
   dist: LabeledDistribution;
   head?: string;
@@ -103,7 +103,8 @@ export function Distribution({
       ) : null}
       <p className="note mt-3">
         Based on {BAND_TEXT[dist.total]} with verified paths
-        <Ref n={1} />. {"multi" in dist && dist.multi ? "Shares are of people, and one person can appear in more than one row. " : ""}Shares are rounded to 5%
+        <Ref n={1} />. {"multi" in dist && dist.multi ? "Shares are of people, and one person can appear in more than one row. " : ""}
+        {shown.some((i) => "rollup" in i && i.rollup) ? "Broader rows such as “Finance” group destinations too rare to list on their own. " : ""}Shares are rounded to 5%
         <Ref n={2} />.
       </p>
     </div>

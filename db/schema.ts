@@ -6,6 +6,7 @@ import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const emptyTextArray = sql`'{}'::text[]`;
+const emptyIntArray = sql`'{}'::integer[]`;
 
 // ---------- Enums ----------
 export const orgType = pgEnum("org_type", ["bank", "consulting", "pe", "hf", "vc", "corp", "startup", "gov", "nonprofit", "school", "other"]);
@@ -330,6 +331,18 @@ export const recomputeRuns = pgTable("recompute_runs", {
   stats: jsonb("stats").$type<Record<string, number>>(),
 });
 
+/**
+ * "Did this change your plans?" answers (D-064): evidence that people change real decisions because of what they
+ * read. Anonymous like the funnel counters: no user id, no IP. The optional note is admin-only, never public.
+ */
+export const decisionFeedback = pgTable("decision_feedback", {
+  id: serial("id").primaryKey(),
+  page: text("page").notNull(), // which kind of page, e.g. "twins", "report:investment-banking"
+  answer: text("answer").notNull(), // changed | confirmed | no
+  note: text("note"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
 // Funnel metrics (F8) without personal data: one counter per day and event name.
 export const dailyEvents = pgTable(
   "daily_events",
@@ -492,5 +505,76 @@ export const cohortFacts = pgTable("cohort_facts", {
   verified: boolean("verified").notNull(),
   provenance: text("provenance").notNull(),
   referral: text("referral"),
+  clubIds: integer("club_ids").array().notNull().default(emptyIntArray), // clubs the person joined (D-058)
   facts: jsonb("facts").$type<Record<string, unknown>>().notNull(),
 });
+
+// ---------- Live recruiting board, alerts and clubs (D-056 to D-058) ----------
+
+/** A firm's program for one recruiting cycle, as posted by the firm (entered by an admin). Public facts. */
+export const postings = pgTable(
+  "postings",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    trackId: integer("track_id").references(() => tracks.id),
+    cycleYear: integer("cycle_year").notNull(), // the summer the internship happens
+    title: text("title").notNull(),
+    url: text("url"),
+    status: text("status").notNull().default("open"), // expected | open | closed
+    opensOn: date("opens_on"),
+    deadline: date("deadline"),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("postings_cycle").on(t.cycleYear)],
+);
+
+/**
+ * Anonymous counts of what students tracked, rebuilt by recompute: per firm, cycle, stage and month, how many
+ * distinct signed-in people reached it. No user ids. The board shows a figure only at five or more people.
+ */
+export const stageFacts = pgTable("stage_facts", {
+  id: serial("id").primaryKey(),
+  orgId: integer("org_id").notNull(),
+  cycleYear: integer("cycle_year").notNull(),
+  stage: text("stage").notNull(),
+  month: text("month"), // YYYY-MM, or null for "any time"
+  people: integer("people").notNull(),
+});
+
+/** "Email me about this firm": opens and closing deadlines, in a daily digest. */
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    lastSentAt: ts("last_sent_at"),
+  },
+  (t) => [unique("alerts_user_org").on(t.userId, t.orgId)],
+);
+
+/** Student clubs: a leader shares an invite link and members' paths roll up into a placements page. */
+export const clubs = pgTable("clubs", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  schoolId: integer("school_id").references(() => schools.id),
+  inviteCode: text("invite_code").notNull().unique(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const clubMembers = pgTable(
+  "club_members",
+  {
+    clubId: integer("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    joinedAt: ts("joined_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.userId] })],
+);

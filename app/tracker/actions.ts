@@ -1,6 +1,7 @@
 "use server";
 // Tracker actions: the signed-in person's own data only; every action checks the session.
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { countEvent } from "@/lib/events";
 import { createBasicProfile } from "@/lib/profile";
@@ -60,6 +61,10 @@ export async function recordOfferAction(appId: number, f: { decision: string; re
 export async function basicProfileAction(form: FormData): Promise<void> {
   const { db, id } = await me();
   const n = (k: string) => Number(form.get(k));
-  await createBasicProfile(db, id, { schoolId: form.get("school") ? n("school") : null, gradYear: n("gradYear"), degreeLevel: String(form.get("degreeLevel") ?? "bachelors"), majorCip2: String(form.get("major") ?? ""), gpaBand: String(form.get("gpa") ?? ""), attestAdult: form.get("attest") === "on" });
+  try {
+    await createBasicProfile(db, id, { schoolId: form.get("school") ? n("school") : null, gradYear: n("gradYear"), degreeLevel: String(form.get("degreeLevel") ?? "bachelors"), majorCip2: String(form.get("major") ?? ""), gpaBand: String(form.get("gpa") ?? ""), attestAdult: form.get("attest") === "on" });
+  } catch (e) {
+    redirect(`/tracker?error=${encodeURIComponent(e instanceof Error ? e.message : "Something went wrong.")}`);
+  }
   done();
 }

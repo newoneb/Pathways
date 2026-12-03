@@ -1,7 +1,7 @@
 // Plan B Radar (brief §4): alternatives ranked from what actually happened to people like you, with
 // observed numbers kept apart from AI-written explanations.
 import {
-  type Cohort, type Person, type Rate, aimedFor, distOf, employerKey, familyLabel, filterCohort, medianOf, rateOf, roleKey,
+  type Cohort, type Person, type Rate, aimedFor, distOf, familyLabel, filterCohort, medianOf, rateOf, roleKeyUp, employerKeyUp,
 } from "./cohort";
 import { K_MIN, type SafeDistribution } from "./privacy";
 
@@ -32,7 +32,7 @@ export function radar(cohort: Cohort, q: RadarQuery) {
   const wentInstead = distOf(missed, (p) => {
     const a = latest(p);
     const pos = a && a.next !== null ? p.facts.positions[a.next] : p.facts.positions.find((x) => x.start >= p.gradYear);
-    return [pos ? roleKey(pos) : null];
+    return [pos ? roleKeyUp(pos) : null];
   });
 
   const alternatives: Alternative[] = [];
@@ -61,12 +61,12 @@ export function radar(cohort: Cohort, q: RadarQuery) {
       offerRate: rateOf(tried, (p) => ["offer_accepted", "offer_declined"].includes(triedOutcome(p) ?? "")),
       employers: distOf(inIt, (p) => {
         const x = p.facts.positions[positionIn(p)];
-        return [x ? employerKey(cohort, x.orgId, x.orgType) : null];
+        return [x ? employerKeyUp(cohort, x.orgId, x.orgType) : null];
       }),
       later: distOf(inIt, (p) => {
         const i = positionIn(p);
         const next = p.facts.positions.slice(i + 1).find((x) => x.family !== tr.targetFamily);
-        return [next ? roleKey(next) : null];
+        return [next ? roleKeyUp(next) : null];
       }),
       months: distOf(cohort.people, (p) => p.facts.apps.filter((a) => a.trackId === trackId).map((a) => (a.month ? MONTHS[Number(a.month.slice(5, 7)) - 1] : null))),
       yearsBeforeGrad: yrs.status === "ok" ? yrs.value : null,

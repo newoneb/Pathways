@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Autocomplete, type Choice } from "./Autocomplete";
+import { MajorInput, TrackInput } from "./FreeFields";
 import { CIP2, COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, HOURS_BANDS, INTERESTS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OFFER_REASON_LABELS, OFFER_REASONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES } from "@/lib/taxonomy";
 
 type Position = { org: Choice; group: Choice; role: Choice; startYear: string; endYear: string; compBand: string; satisfaction: string; hoursBand: string; cityId: string };
@@ -18,7 +19,7 @@ const blankAttempt = (year: number): Attempt => ({ trackId: "", cycleYear: Strin
 const STEPS = ["About you", "Grades & interests", "Your jobs", "What you tried for", "Confirm"];
 const input = "field";
 
-export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode = "self" }: { tracks: { id: number; name: string }[]; initialSchool: Choice | null; referral: string | null; cities?: { id: number; name: string }[]; mode?: "self" | "admin" | "append" }) {
+export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode = "self" }: { tracks: { id: number; name: string; slug?: string }[]; initialSchool: Choice | null; referral: string | null; cities?: { id: number; name: string }[]; mode?: "self" | "admin" | "append" }) {
   const admin = mode === "admin";
   const append = mode === "append";
   const router = useRouter();
@@ -49,7 +50,7 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
   const filledPositions = positions.filter((p) => p.org.label.trim() && p.role.label.trim());
   const filledAttempts = attempts.filter((a) => a.trackId);
   const setOff = (i: number, o: Partial<Offer>) => setOffers(offers.map((x, j) => (j === i ? { ...x, ...o } : x)));
-  const filledOffers = offers.filter((o) => o.org.id);
+  const filledOffers = offers.filter((o) => o.org.id || o.org.label.trim());
 
   async function submit() {
     setBusy(true);
@@ -79,7 +80,7 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
         hoursBand: p.hoursBand || null,
         cityId: p.cityId ? Number(p.cityId) : null,
       })),
-      offers: filledOffers.map((o) => ({ orgId: o.org.id, cycleYear: Number(o.cycleYear), decision: o.decision, reasons: o.reasons, compBand: o.compBand || null, trackId: o.trackId ? Number(o.trackId) : null })),
+      offers: filledOffers.map((o) => ({ orgId: o.org.id, orgName: o.org.label.trim(), cycleYear: Number(o.cycleYear), decision: o.decision, reasons: o.reasons, compBand: o.compBand || null, trackId: o.trackId ? Number(o.trackId) : null })),
       originalTrackId: originalTrack ? Number(originalTrack) : null,
       remindersOptIn: reminders,
       attempts: filledAttempts.map((a) => ({
@@ -199,14 +200,7 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
                   ))}
                 </select>
               </label>
-              <label className="block">
-                <span className="label">Major</span>
-                <select className={input} value={major} onChange={(e) => setMajor(e.target.value)}>
-                  {Object.entries(CIP2).map(([c, n]) => (
-                    <option key={c} value={c}>{n}</option>
-                  ))}
-                </select>
-              </label>
+              <MajorInput value={major} onChange={setMajor} />
             </div>
           </>
         ) : null}
@@ -281,19 +275,13 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
         {step === 3 ? (
           <>
             <p className="text-ink-2">What did you try for, and how did it go? This is the part nobody else shows, and the part that helps the next person most.</p>
-            <label className="block">
-              <span className="label">When you started college, what were you aiming for? (optional)</span>
-              <select className={input} value={originalTrack} onChange={(e) => setOriginalTrack(e.target.value)}>
-                <option value="">Skip</option>
-                {tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </label>
+            <TrackInput tracks={tracks} value={originalTrack} onChange={setOriginalTrack} label="When you started college, what were you aiming for?" optional />
             {attempts.map((a, i) => (
               <fieldset key={i} className="mx-0 min-w-0 space-y-4 border-0 border-t-2 border-solid border-ink p-0 pt-3">
                 <legend className="sr-only">Attempt {i + 1}</legend>
                 <p aria-hidden className="font-semibold">Attempt {i + 1}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block"><span className="label">I tried for</span><select className={input} value={a.trackId} onChange={(e) => setAtt(i, { trackId: e.target.value })}><option value="">Choose…</option>{tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+                  <TrackInput tracks={tracks} value={a.trackId} onChange={(v) => setAtt(i, { trackId: v })} label="I tried for" />
                   <label className="block"><span className="label">Recruiting year</span><input className={input} type="number" value={a.cycleYear} onChange={(e) => setAtt(i, { cycleYear: e.target.value })} /></label>
                   <label className="block"><span className="label">How far I got</span><select className={input} value={a.stageReached} onChange={(e) => setAtt(i, { stageReached: e.target.value })}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}</select></label>
                   <label className="block"><span className="label">How it turned out</span><select className={input} value={a.outcome} onChange={(e) => setAtt(i, { outcome: e.target.value })}>{OUTCOMES.map((o) => <option key={o} value={o}>{OUTCOME_LABELS[o]}</option>)}</select></label>
@@ -316,7 +304,7 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
                 <fieldset key={i} className="mx-0 min-w-0 space-y-4 border-0 border-t-2 border-solid border-ink p-0 pt-3">
                   <legend className="sr-only">Offer {i + 1}</legend>
                   <p aria-hidden className="font-semibold">Offer {i + 1}</p>
-                  <Autocomplete kinds="org" label="Employer" value={o.org} allowFreeText={false} onChange={(c) => setOff(i, { org: c })} placeholder="e.g. Deloitte, Evercore, Google" />
+                  <Autocomplete kinds="org" label="Employer" value={o.org} onChange={(c) => setOff(i, { org: c })} placeholder="Any firm, e.g. Deloitte, Evercore, Google" />
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block"><span className="label">Year</span><input className={input} type="number" value={o.cycleYear} onChange={(e) => setOff(i, { cycleYear: e.target.value })} /></label>
                     <label className="block"><span className="label">What you decided</span><select className={input} value={o.decision} onChange={(e) => setOff(i, { decision: e.target.value })}>{OFFER_DECISIONS.map((d) => <option key={d} value={d}>{OFFER_DECISION_LABELS[d]}</option>)}</select></label>

@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CampusView } from "@/components/CampusView";
+import { DecisionPrompt } from "@/components/DecisionPrompt";
 import { PageHead } from "@/components/ExitsView";
 import { campusReport } from "@/lib/campus";
 import { pseoIndustriesForSchool } from "@/lib/census";
@@ -44,6 +45,7 @@ export default async function SchoolPage({ params }: Props) {
         <p className="standfirst mt-4">Where students go for, how it goes, and where they end up, including the plans that didn&apos;t work out. Built from paths students and alumni shared privately.</p>
       </PageHead>
       <CampusView report={report} schoolName={s.name} schoolSlug={s.slug} classYear={null} invite={invite} full={await hasFullAccess()} pseo={pseo} />
+      <DecisionPrompt page="school" />
     </article>
   );
 }

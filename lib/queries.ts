@@ -5,6 +5,7 @@ import * as t from "../db/schema";
 import type { Db } from "./db";
 import { groupNode, orgNode, parseNode, roleNode, roleNodeLabel, typeNode } from "./nodes";
 import { rankReversePaths, type RankedPath } from "./paths";
+import { nodeLadder, rollupLabel } from "./rollup";
 import {
   SMALL_ORG_MIN,
   SUPPRESSED_MESSAGE,
@@ -20,11 +21,11 @@ import { countryName, GPA_BANDS, naicsLabel, ORG_TYPE_LABELS, OUTCOME_LABELS, ty
 export type Labeled<T> = T & { label: string };
 export type LabeledDistribution =
   | { status: "suppressed"; message: string }
-  | { status: "ok"; total: CountBand; items: Labeled<{ key: string; band: CountBand; pct: number }>[]; other: { band: CountBand; pct: number } | null };
+  | { status: "ok"; total: CountBand; items: Labeled<{ key: string; band: CountBand; pct: number; rollup?: { sibling: boolean } }>[]; other: { band: CountBand; pct: number } | null };
 
 function label(dist: SafeDistribution, toLabel: (key: string) => string): LabeledDistribution {
   if (dist.status !== "ok") return dist;
-  return { ...dist, items: dist.items.map((i) => ({ ...i, label: toLabel(i.key) })) };
+  return { ...dist, items: dist.items.map((i) => ({ ...i, label: i.rollup ? rollupLabel(i.key, i.rollup.sibling) : toLabel(i.key) })) };
 }
 
 export type NodeSummary = {
@@ -53,7 +54,7 @@ async function nodeSummary(db: Db, node: string): Promise<NodeSummary | null> {
 async function destinationsFrom(db: Db, from: string): Promise<{ dist: LabeledDistribution; gradSchool: { pct: number } | null }> {
   const rows = await db.select().from(t.transitionsAgg).where(eq(t.transitionsAgg.fromNode, from));
   const dist = label(
-    safeDistribution(rows.map((r) => ({ key: r.toNode, n: r.n, nVerified: r.nVerified }))),
+    safeDistribution(rows.map((r) => ({ key: r.toNode, n: r.n, nVerified: r.nVerified })), nodeLadder),
     roleNodeLabel,
   );
   // Share going to graduate school: one merged cell, shown only when it alone reaches k.
@@ -168,7 +169,7 @@ export async function getPlanB(db: Db, trackSlug: string, filters: { tier?: numb
     .select()
     .from(t.trackOutcomesAgg)
     .where(and(base, eq(t.trackOutcomesAgg.outcome, "no_offer"), isNotNull(t.trackOutcomesAgg.nextNode), ne(t.trackOutcomesAgg.nextNode, "?")));
-  const noOffer = label(safeDistribution(nextRows.map((r) => ({ key: r.nextNode!, n: r.n, nVerified: r.nVerified }))), roleNodeLabel);
+  const noOffer = label(safeDistribution(nextRows.map((r) => ({ key: r.nextNode!, n: r.n, nVerified: r.nVerified })), nodeLadder), roleNodeLabel);
   return { status: "ok", track, tier, gpa, outcomes, noOffer };
 }
 
@@ -302,8 +303,21 @@ export async function sitemapEntries(db: Db): Promise<string[]> {
     const s = cohort.schools.get(sid);
     return s ? [`/schools/${s.slug}/${y}`] : [];
   });
+  // Plan B report pages (D-063): school × goal with five or more verified people who tried and got no offer.
+  const missed = new Map<string, number>();
+  for (const p of cohort.people) {
+    if (!p.verified || p.schoolId === null) continue;
+    for (const tid of new Set(p.facts.attempts.filter((a) => a.outcome === "no_offer").map((a) => a.trackId))) missed.set(`${p.schoolId}|${tid}`, (missed.get(`${p.schoolId}|${tid}`) ?? 0) + 1);
+  }
+  const reportPages = [...missed].filter(([, n]) => n >= 5).flatMap(([k]) => {
+    const [sid, tid] = k.split("|").map(Number);
+    const s = cohort.schools.get(sid), tr = cohort.tracks.get(tid);
+    return s && tr ? [`/reports/${s.slug}/${tr.slug}`] : [];
+  });
   return [
     "/",
+    "/live",
+    "/explore",
     "/twins",
     "/compare",
     "/compare?c=type:bank,type:consulting&goal=private-equity",
@@ -322,7 +336,8 @@ export async function sitemapEntries(db: Db): Promise<string[]> {
     ...classPages,
     ...orgs.map((o) => `/exits/${o.slug}`),
     ...groups.map((g) => `/exits/${g.orgSlug}/${g.slug}`),
-    ...(await planBTracks(db)).map((tr) => `/plan-b/${tr.slug}`),
+    ...(await planBTracks(db)).flatMap((tr) => [`/plan-b/${tr.slug}`, `/reports/all/${tr.slug}`]),
+    ...reportPages,
     ...(await howToBecomeTargets(db)).map((x) => `/how-to-become/${x.slug}`),
     ...schools.map((s) => `/schools/${s.slug}`),
   ];

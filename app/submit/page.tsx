@@ -34,7 +34,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
       ) : null}
       <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,42rem)_19rem]">
         <SubmitForm
-          tracks={tracks.map((t) => ({ id: t.id, name: t.name }))}
+          tracks={tracks.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))}
           initialSchool={school ? { id: school.id, label: school.name } : null}
           referral={sp.ref ? sp.ref.slice(0, 60) : null}
           cities={await cityOptions(db)}

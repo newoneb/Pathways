@@ -10,6 +10,8 @@ import { countEvent } from "@/lib/events";
 import { hasProfile } from "@/lib/account";
 import { currentUserId, setSessionCookie, setUnlockCookie } from "@/lib/session";
 import { safeNext } from "@/lib/verify";
+import { CLUB_COOKIE, joinClub } from "@/lib/clubs";
+import { cookies } from "next/headers";
 
 const NO_STORE = { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" };
 
@@ -54,5 +56,13 @@ export async function POST(req: Request) {
   await setSessionCookie(userId);
   if (await hasProfile(db, userId)) await setUnlockCookie();
   await countEvent(db, "verify_complete");
+  // Came through a club invite before adding a path: join the club now that the email is confirmed (D-058).
+  const jar = await cookies();
+  const clubCode = jar.get(CLUB_COOKIE)?.value;
+  if (clubCode) {
+    jar.delete(CLUB_COOKIE);
+    const club = await joinClub(db, userId, clubCode);
+    if (club && dest.startsWith("/account")) return redirect(`/clubs/${club.slug}?joined=1`, url);
+  }
   return redirect(dest, url);
 }

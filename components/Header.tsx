@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { currentUserId } from "@/lib/session";
 
+// Four places (D-060): what's happening now, everything to explore, your own applications, and your path.
 const SECTIONS = [
-  { href: "/twins", label: "Career Twins" },
-  { href: "/compare", label: "Compare offers" },
-  { href: "/plan-b", label: "Plan B" },
-  { href: "/schools", label: "Campus census" },
-  { href: "/tracker", label: "Tracker" },
+  { href: "/live", label: "Live recruiting" },
+  { href: "/explore", label: "Explore" },
+  { href: "/tracker", label: "My applications" },
 ];
 
 export async function Header() {

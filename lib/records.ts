@@ -4,6 +4,7 @@ import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import * as t from "../db/schema";
 import { parseCsvLine } from "./census";
 import type { Db } from "./db";
+import { majorToCip } from "./majors";
 import { search } from "./search";
 import { PLACEHOLDER_DOMAIN, isPlaceholderEmail, saveSubmission, validateSubmission, type EntryMeta, type SubmissionInput } from "./submit";
 import { CIP2, DEGREE_LEVELS, GPA_BANDS, OUTCOMES, STAGES } from "./taxonomy";
@@ -127,25 +128,6 @@ export function gpaToBand(raw: string): string | null {
   return n < 3 ? "<3.0" : n < 3.4 ? "3.0-3.39" : n < 3.7 ? "3.4-3.69" : n < 3.9 ? "3.7-3.89" : "3.9+";
 }
 /** Common majors and where the CIP 2020 taxonomy files them. */
-const MAJOR_SYNONYMS: Record<string, string> = {
-  economics: "45", "business economics": "45", "applied economics": "45", "financial economics": "45", "political science": "45", government: "45",
-  "political science and government": "45", politics: "45", "urban studies": "45", sociology: "45", anthropology: "45", "international relations": "45",
-  finance: "52", accounting: "52", management: "52", "business administration": "52", "business management": "52", marketing: "52", "real estate": "52",
-  "computer science": "11", "information science": "11", "data science": "30", "cognitive science": "30", neuroscience: "26",
-  mathematics: "27", "applied mathematics": "27", statistics: "27", "computer science and mathematics": "11",
-  physics: "40", chemistry: "40", engineering: "14", "mechanical engineering": "14", "electrical engineering": "14", "nuclear engineering": "14",
-  art: "50", "art history": "50", "history of art": "50", "fine arts": "50", "studio art": "50", "industrial design": "50", design: "50", "graphic design": "50", architecture: "04",
-  "english language": "23", "english language and literature": "23", literature: "23", "international business": "52", leadership: "52",
-  philosophy: "38", "religious studies": "38", history: "54", english: "23", classics: "16", russian: "16", spanish: "16", "public policy": "44",
-};
-export function majorToCip(raw: string): string | null {
-  const v = raw.trim().toLowerCase();
-  if (/^\d{2}$/.test(v) && CIP2[v]) return v;
-  if (!v) return null;
-  if (MAJOR_SYNONYMS[v]) return MAJOR_SYNONYMS[v];
-  const hit = Object.entries(CIP2).find(([, name]) => name.toLowerCase() === v) ?? Object.entries(CIP2).find(([, name]) => name.toLowerCase().includes(v) || v.includes(name.toLowerCase().split(" (")[0]));
-  return hit?.[0] ?? null;
-}
 
 export async function previewImport(db: Db, text: string, now = new Date()): Promise<ImportRow[]> {
   const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
@@ -265,3 +247,5 @@ export async function commitImport(db: Db, rows: ImportRow[], adminId: string, n
   }
   return { imported: ids.length, ids };
 }
+
+export { majorToCip } from "./majors";

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DecisionPrompt } from "@/components/DecisionPrompt";
 import { Distribution } from "@/components/Distribution";
 import { PageHead } from "@/components/ExitsView";
 import { getDb } from "@/lib/db";
@@ -79,7 +80,7 @@ export default async function PlanBPage({ params, searchParams }: Props) {
           <section>
             <h2 className="section-head">How recruiting for {view.track.name} went</h2>
             <div className="mt-4">
-              <Distribution dist={view.outcomes} caption={`Recruiting outcomes for ${view.track.name}`} />
+              <Distribution dist={view.outcomes} head="Outcome" otherLabel="Other outcomes, combined" caption={`Recruiting outcomes for ${view.track.name}`} />
             </div>
           </section>
         </div>
@@ -95,6 +96,12 @@ export default async function PlanBPage({ params, searchParams }: Props) {
           </p>
         </aside>
       </div>
+      <p className="mt-10">
+        <Link href={`/reports/all/${view.track.slug}`} className="font-semibold text-accent-ink underline">
+          Get this as a shareable report card, or see it for your school
+        </Link>
+      </p>
+      <DecisionPrompt page={`plan-b:${view.track.slug}`} />
     </article>
   );
 }

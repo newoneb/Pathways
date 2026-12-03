@@ -49,7 +49,7 @@ export function Section({ title, tag, children, id, lede }: { title: string; tag
 }
 
 /** A privacy-checked breakdown whose keys are already readable labels. */
-export function Breakdown({ dist, limit, caption, lockedHref, head, otherLabel = "All others, combined" }: { dist: SafeDistribution; limit?: number; caption?: string; lockedHref?: string; head?: string; otherLabel?: string }) {
+export function Breakdown({ dist, limit, caption, lockedHref, head, otherLabel = "Everything else (each fewer than five people)" }: { dist: SafeDistribution; limit?: number; caption?: string; lockedHref?: string; head?: string; otherLabel?: string }) {
   if (dist.status !== "ok") return <Suppressed message={dist.message} />;
   return <Distribution dist={{ ...dist, items: dist.items.map((i) => ({ ...i, label: i.key })) }} limit={limit} caption={caption} lockedHref={lockedHref} head={head} otherLabel={otherLabel} />;
 }

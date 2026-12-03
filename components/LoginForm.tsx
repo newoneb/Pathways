@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<{ done?: boolean; sent?: boolean; error?: string; devLink?: string }>({});
   return (
@@ -9,7 +9,7 @@ export function LoginForm() {
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
-        const res = await fetch("/api/auth/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+        const res = await fetch("/api/auth/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, next }) });
         const data = await res.json();
         setState(data.ok ? { done: true, sent: Boolean(data.sent), devLink: data.devLink } : { error: data.error });
       }}
