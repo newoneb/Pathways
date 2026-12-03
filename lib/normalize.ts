@@ -1,11 +1,13 @@
 // Name normalization (spec §15): map a typed firm, group or title onto the taxonomy.
 // 1) exact name / alias / slug match  2) trigram candidates  3) optional LLM pick among candidates.
-// Confidence < 0.8 goes to the admin review queue. Taxonomy entries are never auto-created.
+// Confidence < 0.8: employers are added automatically and titles matched by rule (D-055, lib/auto-match.ts);
+// only what still has no answer goes to the admin review queue.
 import { and, eq, sql } from "drizzle-orm";
 import * as t from "../db/schema";
 import type { Db } from "./db";
 import { rowsOf } from "./db";
 import type { LlmSuggest } from "./llm";
+import { orgKey } from "./roles";
 import { slugify } from "./slug";
 
 export const AUTO_ACCEPT = 0.8;
@@ -52,6 +54,12 @@ export async function normalizeName(db: Db, kind: Kind, raw: string, opts: { org
   // 2) Trigram candidates.
   const candidates = await candidatesFor(db, kind, name, opts.orgId);
   if (candidates.length === 0) return { id: null, confidence: 0, source: "none", candidates };
+  // "Cowen Inc." is Cowen and "Evercore Partners" is Evercore: the same name without legal suffixes is exact.
+  if (kind === "org") {
+    const key = orgKey(name);
+    const same = key ? candidates.find((c) => orgKey(c.label) === key) : undefined;
+    if (same) return { id: same.id, confidence: 0.95, source: "exact", candidates };
+  }
 
   // 3) Ask the LLM to pick among real candidates only; otherwise trust a very close trigram match.
   if (opts.llm) {

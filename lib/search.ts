@@ -55,7 +55,7 @@ async function searchPass(db: Db, q: string, kinds: SearchKind[], limit: number,
         + case when o.source = 'curated' then 0.1 else 0 end
         + case when lower(o.name) = lower(${q}) then 1 else 0 end
         + case when o.name ilike ${contains} then 0.3 else 0 end as score
-      from orgs o where o.slug <> 'pending-review' and (
+      from orgs o where o.slug <> 'pending-review' and o.source <> 'auto' and (
         ${listMatch(sql.raw("o.name"))}
         or (o.source = 'curated' and ${strictOnly(sql`exists (select 1 from unnest(o.aliases) a where a ilike ${contains})`)}))`);
   if (want("group"))

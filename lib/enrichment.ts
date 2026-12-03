@@ -7,6 +7,7 @@ import * as t from "../db/schema";
 import { sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { majorToCip, placeholderEmail } from "./records";
+import { orgTypeFromIndustry } from "./roles";
 import { search } from "./search";
 import { saveSubmission, validateSubmission, type EntryMeta } from "./submit";
 import { GPA_BANDS } from "./taxonomy";
@@ -15,7 +16,7 @@ type PdlExperience = { company: string | null; title: string | null; industry: s
 type PdlEducation = { school: string | null; degrees: string[]; majors: string[]; start_date: string | null; end_date: string | null };
 type PdlProfile = { name?: string; linkedin_url?: string; experience?: PdlExperience[]; education?: PdlEducation[] };
 
-export type ProposedJob = { i: number; org: string; title: string; start: number; end: number | null; kind: "job" | "internship" | "campus" | "program" | "before" | "side"; trackSlug: string | null; include: boolean; note: string };
+export type ProposedJob = { i: number; org: string; title: string; start: number; end: number | null; kind: "job" | "internship" | "campus" | "program" | "before" | "side"; trackSlug: string | null; include: boolean; note: string; industry?: string | null };
 export type Proposed = {
   key: number; name: string; url: string | null; // admin review only, never stored
   schoolId: number | null; schoolLabel: string | null; schoolRaw: string | null;
@@ -56,17 +57,36 @@ export function trackOf(title: string, industry: string | null): string | null {
 export const ambiguousFundLabel = (industry: string | null) => Boolean(industry && /venture/i.test(industry) && /private equity/i.test(industry));
 function trackFrom(text: string): string | null {
   const s = text.toLowerCase();
-  if (/quant/.test(s)) return "quant-trading";
+  if (/quant/.test(s)) return /research/.test(s) ? "quant-research" : "quant-trading";
+  if (/growth equity/.test(s)) return "growth-equity";
   if (/venture|\bvc\b/.test(s)) return "venture-capital";
-  if (/investment bank|\bib\b|m&a|mergers|capital markets|restructuring|deal advisory/.test(s)) return "investment-banking";
-  if (/private equity|search fund|buyout|private credit/.test(s)) return "private-equity";
-  if (/hedge fund|investment analyst|equity research|portfolio/.test(s)) return "hedge-funds";
+  if (/transaction advisory|deal advisory|valuation/.test(s)) return "transaction-advisory";
+  if (/private credit|credit invest|direct lending|debt strateg/.test(s)) return "private-credit";
+  if (/investment bank|\bib\b|m&a|mergers|capital markets|restructuring|leveraged finance/.test(s)) return "investment-banking";
+  if (/private equity|search fund|buyout/.test(s)) return "private-equity";
+  if (/equity research/.test(s)) return "equity-research";
+  if (/hedge fund/.test(s)) return "hedge-funds";
+  if (/family office/.test(s)) return "family-office";
+  if (/wealth|private bank|private client/.test(s)) return "wealth-management";
+  if (/asset management|investment management|investment analyst|portfolio/.test(s)) return "asset-management";
+  if (/real estate|\breit\b/.test(s)) return "real-estate";
+  if (/commercial bank|corporate bank|credit analyst/.test(s)) return "commercial-banking";
   if (/sales (and|&) trading|global markets|trading/.test(s)) return "sales-trading";
+  if (/audit|assurance|\btax\b|accounting/.test(s)) return "accounting-audit";
+  if (/actuar|insurance/.test(s)) return "actuarial-insurance";
   if (/consult/.test(s)) return "management-consulting";
   if (/corporate development|corp dev/.test(s)) return "corporate-development";
-  // "Program Developer" at a summer camp is not software.
+  if (/corporate finance|fp&a|financial planning|finance intern/.test(s)) return "corporate-finance";
+  if (/chief of staff/.test(s)) return "chief-of-staff";
+  if (/strategy|bizops|business operations/.test(s)) return "strategy-operations";
+  if (/data scien|data analy/.test(s)) return "data-science";
   if (/software|\bswe\b|machine learning|\b(full[- ]?stack|front[- ]?end|back[- ]?end|web|mobile|ios|android|app|game) developer|engineer/.test(s)) return "big-tech-swe";
   if (/product manag/.test(s)) return "product-management";
+  if (/marketing|brand/.test(s)) return "marketing";
+  if (/\bsales\b|account exec|business development/.test(s)) return "tech-sales";
+  if (/policy|legislative|government|congress|senate/.test(s)) return "public-policy-government";
+  if (/research (assistant|intern|fellow)/.test(s)) return "academic-research";
+  if (/teach/.test(s)) return "teaching";
   return null;
 }
 
@@ -203,10 +223,10 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
         // Otherwise, before graduation an analyst title is an internship unless it's clearly not one.
         if (kind === "job" && !incomingFullTime && gradYear && start < gradYear && !/\b(co-?founder|founder|founding|chief|ceo|managing director|managing partner|general partner)\b/i.test(title)) kind = "internship";
         const startYear = incomingFullTime && gradYear ? Math.max(start, gradYear) : start;
-        // Audit, tax and assurance internships don't belong to any goal we track, whatever the firm.
+        // Audit, tax and assurance internships now count toward Accounting & Audit (D-055).
         // The title decides first, then what the directory knows about the firm, then the provider's industry label.
         // LinkedIn's combined "Venture Capital & Private Equity" label is a guess between the two, so it's flagged.
-        const eligible = kind === "internship" && !/audit|\btax\b|assurance|accounting/i.test(title);
+        const eligible = kind === "internship";
         const guessed = eligible && !trackOf(title, null) && !(await trackOfOrg(org)) && ambiguousFundLabel(x.industry);
         // With the combined label, the firm's name is the next clue; otherwise venture capital, as before, flagged.
         const byName = /ventur|angel|seed|foundry|\bvc\b/i.test(org) ? "venture-capital" : /equity|buyout|secondar|credit/i.test(org) ? "private-equity" : "venture-capital";
@@ -216,7 +236,7 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
           kind === "job" ? "Job" :
           kind === "internship" ? (trackSlug ? `Internship: counted as a successful ${trackSlug.replace(/-/g, " ")} attempt${guessed ? " (the provider's label says PE or VC: check)" : ""}` : "Internship with no clear field: left out") :
           kind === "campus" ? "Club or campus role: left out" : kind === "side" ? "Volunteer, camp or side role: left out" : kind === "program" ? "Program or scholarship: left out" : "Before college: left out";
-        return { i, org, title: cleanTitle(title) || title, start: startYear, end: end !== null && end < startYear ? null : end, kind, trackSlug, include, note };
+        return { i, org, title: cleanTitle(title) || title, start: startYear, end: end !== null && end < startYear ? null : end, kind, trackSlug, include, note, industry: x.industry ?? null };
       })());
     }
     if (mba && main && mba !== main) warnings.push(`Also has an MBA (${mba.school}); this imports the bachelor's.`);
@@ -238,7 +258,7 @@ export async function commitEnrichment(db: Db, text: string, decisions: Decision
     if ((d.consent ?? "").trim().length < 4) errors.push("Note how and when they agreed.");
     if (!(GPA_BANDS as readonly string[]).includes(d.gpaBand) && d.gpaBand !== "unknown") errors.push("Pick a GPA band, or \"Not known\".");
     const chosen = p.jobs.filter((j) => d.include.includes(j.i));
-    const positions = chosen.filter((j) => j.kind !== "internship").map((j) => ({ orgName: j.org, roleName: j.title, startYear: j.start, endYear: j.end && j.end >= j.start ? j.end : null }));
+    const positions = chosen.filter((j) => j.kind !== "internship").map((j) => ({ orgName: j.org, roleName: j.title, startYear: j.start, endYear: j.end && j.end >= j.start ? j.end : null, orgTypeHint: orgTypeFromIndustry(j.industry, j.org) }));
     const seen = new Set<string>();
     // The admin's pick of field wins over the proposal; a ticked internship needs one.
     const fieldOf = (j: ProposedJob) => {

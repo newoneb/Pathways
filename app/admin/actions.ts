@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { addGroup, addOrg, addRole, addTrack, isAdmin, resolveFlag, resolveNormalization } from "@/lib/admin";
 import { getDb } from "@/lib/db";
+import { autoResolveQueue } from "@/lib/auto-match";
 import { recompute } from "@/lib/recompute";
 import { currentUserId } from "@/lib/session";
 import { ORG_TYPES } from "@/lib/taxonomy";
@@ -17,6 +18,14 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function recomputeNow() {
   await recompute(await admin());
+  revalidatePath("/admin");
+}
+
+/** Clears the review queue with the automatic rules (D-055), then rebuilds the public numbers. */
+export async function autoResolveAction() {
+  const db = await admin();
+  await autoResolveQueue(db);
+  await recompute(db);
   revalidatePath("/admin");
 }
 

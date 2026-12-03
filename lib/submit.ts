@@ -6,6 +6,7 @@ import * as t from "../db/schema";
 import { startEmailVerification } from "./auth";
 import type { Db } from "./db";
 import type { LlmSuggest } from "./llm";
+import { findOrAddOrg, matchRole, orgTypeOf } from "./auto-match";
 import { AUTO_ACCEPT, normalizeName, type Kind } from "./normalize";
 import { COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, HOURS_BANDS, INTERESTS, OFFER_DECISIONS, OFFER_REASONS, OUTCOMES, STAGES } from "./taxonomy";
 import { classifyEmail } from "./verify";
@@ -27,6 +28,8 @@ export type PositionInput = {
   compBand?: string | null;
   satisfaction?: number | null;
   hoursBand?: string | null;
+  // The employer's kind from a trusted source (an admin import's industry label); ignored for self-submissions.
+  orgTypeHint?: string | null;
 };
 export type AttemptInput = { trackId: number; cycleYear: number; stageReached: string; outcome: string; nextPositionIndex?: number | null };
 export type OfferInput = { orgId: number; roleId?: number | null; trackId?: number | null; cycleYear: number; decision: string; reasons: string[]; compBand?: string | null };
@@ -97,6 +100,7 @@ export function validateSubmission(raw: unknown, now: Date, opts: { gpaOptional?
       compBand: optStr(p.compBand) ?? null,
       satisfaction: p.satisfaction == null ? null : (p.satisfaction as number),
       hoursBand: optStr(p.hoursBand) ?? null,
+      orgTypeHint: optStr(p.orgTypeHint, 20) ?? null,
     };
     const n = i + 1;
     if (!pos.orgId && !pos.orgName) errors.push(`Position ${n}: add the organization.`);
@@ -199,8 +203,12 @@ async function idFor(db: Db, kind: Kind, slugTable: "orgs" | "roles"): Promise<n
 
 type Resolved = { orgId: number; groupId: number | null; roleId: number; queue: { kind: Kind; raw: string; candidates: { id: number; label: string; score: number }[] }[] };
 
-/** Resolves typed names to taxonomy ids (or the review queue) and checks referenced ids exist. Writes nothing. */
-async function resolvePath(db: Db, v: Pick<SubmissionInput, "positions" | "attempts" | "offers" | "originalTrackId">, llm?: LlmSuggest | null): Promise<Resolved[]> {
+/**
+ * Resolves typed names to taxonomy ids and checks referenced ids exist. Employers not in the directory are added
+ * (D-055); titles no rule or close match explains go to the review queue. `trusted` (admin-entered records) lets
+ * an import's industry label set a new employer's kind.
+ */
+async function resolvePath(db: Db, v: Pick<SubmissionInput, "positions" | "attempts" | "offers" | "originalTrackId">, llm?: LlmSuggest | null, trusted = false): Promise<Resolved[]> {
   const deps = { llm };
   const resolved: Resolved[] = [];
   for (const p of v.positions) {
@@ -213,13 +221,14 @@ async function resolvePath(db: Db, v: Pick<SubmissionInput, "positions" | "attem
     if (!orgId && p.orgName) {
       const r = await normalizeName(db, "org", p.orgName, { llm: deps.llm });
       if (r.id && r.confidence >= AUTO_ACCEPT) orgId = r.id;
-      else queue.push({ kind: "org", raw: p.orgName, candidates: r.candidates });
+      else orgId = await findOrAddOrg(db, p.orgName, trusted ? (p.orgTypeHint ?? null) : null);
+      if (!orgId) queue.push({ kind: "org", raw: p.orgName, candidates: r.candidates });
     }
     let roleId = p.roleId ?? null;
     if (!roleId && p.roleName) {
-      const r = await normalizeName(db, "role", p.roleName, { llm: deps.llm });
-      if (r.id && r.confidence >= AUTO_ACCEPT) roleId = r.id;
-      else queue.push({ kind: "role", raw: p.roleName, candidates: r.candidates });
+      const m = await matchRole(db, p.roleName, await orgTypeOf(db, orgId), deps.llm);
+      if (m.id) roleId = m.id;
+      else queue.push({ kind: "role", raw: p.roleName, candidates: m.candidates });
     }
     let groupId = p.groupId ?? null;
     if (groupId && orgId) {
@@ -291,7 +300,7 @@ export const isPlaceholderEmail = (email: string) => email.endsWith(`@${PLACEHOL
 export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Date; llm?: LlmSuggest | null; entry?: EntryMeta }): Promise<SaveResult> {
   const entry = deps.entry ?? SELF_ENTRY;
   const now = deps.now;
-  const resolved = await resolvePath(db, v, deps.llm);
+  const resolved = await resolvePath(db, v, deps.llm, entry.source !== "self");
 
   return db.transaction(async (tx) => {
     const emailType = isPlaceholderEmail(v.email) ? "personal" : classifyEmail(v.email);

@@ -77,18 +77,18 @@ describe("normalizeName (§15)", () => {
 });
 
 describe("saveSubmission", () => {
-  it("stores the path and queues names it can't match confidently", async () => {
-    const v = validateSubmission({ ...good(), positions: [...good().positions, { orgName: "Zyxwv Holdings", roleName: "Analyst of Things", startYear: 2028 }] }, NOW);
+  it("stores the path, adds unknown employers and queues titles nothing explains (D-055)", async () => {
+    const v = validateSubmission({ ...good(), positions: [...good().positions, { orgName: "Zyxwv Holdings", roleName: "Wrangler of Things", startYear: 2028 }] }, NOW);
     if (!v.ok) throw new Error(v.errors.join());
     const r = await saveSubmission(db, v.value, { now: NOW });
-    expect(r.queued).toBe(2);
+    expect(r.queued).toBe(1);
     const positions = await db.select({ org: t.orgs.slug, role: t.roles.slug, group: t.orgGroups.slug }).from(t.positions).innerJoin(t.orgs, eq(t.orgs.id, t.positions.orgId)).innerJoin(t.roles, eq(t.roles.id, t.positions.roleId)).leftJoin(t.orgGroups, eq(t.orgGroups.id, t.positions.orgGroupId)).where(eq(t.positions.profileId, r.profileId));
     expect(positions).toEqual([
       { org: "deloitte", role: "transaction-advisory-associate", group: "transaction-advisory" },
-      { org: "pending-review", role: "pending-review", group: null },
+      { org: "zyxwv-holdings", role: "pending-review", group: null },
     ]);
     const queue = await db.select().from(t.normalizationQueue);
-    expect(queue.map((q) => q.kind).sort()).toEqual(["org", "role"]);
+    expect(queue.map((q) => q.kind).sort()).toEqual(["role"]);
     const [user] = await db.select().from(t.users).where(eq(t.users.id, r.userId));
     expect(user.attested13PlusAt).not.toBeNull();
     const [attempt] = await db.select().from(t.attempts).where(eq(t.attempts.profileId, r.profileId));

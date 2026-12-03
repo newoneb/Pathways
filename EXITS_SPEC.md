@@ -230,6 +230,7 @@ Write unit tests for every rule above.
 **LLM normalization (the only LLM job in v1):**
 - When a user types a firm, group or title not in the taxonomy, call the LLM to suggest the best taxonomy match, returned as strict JSON with a confidence score.
 - If confidence is below 0.8, put it in an admin review queue. Never auto-create taxonomy entries.
+  - **Amended 2026-12-03 at Eli's request (D-055):** employers not in the directory are added automatically (marked `source = auto`, kept out of public search), and job titles are matched by keyword rules that read generic titles in light of the employer's kind. Only names those can't answer go to the review queue. Roles and career paths are still only added by hand (in the taxonomy file or the admin editor).
 - The LLM never writes to the database directly and never generates the statistics users see.
 
 ## 16. Features & acceptance criteria

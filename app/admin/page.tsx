@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { lastRecompute } from "@/lib/recompute";
 import { currentUserId } from "@/lib/session";
 import { ORG_TYPES, ORG_TYPE_LABELS } from "@/lib/taxonomy";
-import { addGroupAction, addOrgAction, addRoleAction, addTrackAction, flagAction, normalizationAction, recomputeNow } from "./actions";
+import { addGroupAction, addOrgAction, addRoleAction, addTrackAction, autoResolveAction, flagAction, normalizationAction, recomputeNow } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin", robots: { index: false } };
@@ -71,7 +71,12 @@ export default async function AdminPage() {
 
       <section className={box}>
         <h2 className="text-2xl">Names to review ({queue.length})</h2>
-        <p className="mt-1 text-xs text-ink-2">Typed names the matcher wasn&apos;t sure about (confidence below 0.8). Pick the right entry or reject. Nothing is auto-created.</p>
+        <p className="mt-1 text-xs text-ink-2">New employers are now added automatically (kept out of public search) and job titles matched by rule; only what those can&apos;t answer lands here. Names from before that change can be cleared in one go.</p>
+        {queue.length ? (
+          <form action={autoResolveAction} className="mt-3">
+            <button className="btn min-h-9 px-3 py-1.5 text-sm">Match these automatically</button>
+          </form>
+        ) : null}
         <ul className="mt-2 divide-y divide-rule/60 text-sm">
           {queue.map((q) => (
             <li key={q.id} className="py-2">

@@ -105,7 +105,8 @@ describe("enrichment import", () => {
     expect(schoolAlias("Ben - Gurion University of the Negev")).toBe("Ben-Gurion University of the Negev");
     expect(schoolAlias("Ucl")).toBe("University College London");
     expect(schoolAlias("The London School of Economics and Political Science (Lse)")).toBe("London School of Economics and Political Science");
-    expect(trackOf("Quantitative Research Intern", "Capital Markets")).toBe("quant-trading");
+    expect(trackOf("Quantitative Research Intern", "Capital Markets")).toBe("quant-research"); // its own path since D-055
+    expect(trackOf("Quantitative Trading Intern", "Capital Markets")).toBe("quant-trading");
     // LinkedIn's combined label can't pick between PE and VC on its own (fourth export).
     expect(trackOf("Intern", "Venture Capital & Private Equity")).toBeNull();
     expect(trackOf("Program Developer", null)).toBeNull(); // a summer camp, not software
