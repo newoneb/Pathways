@@ -194,7 +194,7 @@ export async function commitEnrichment(db: Db, text: string, decisions: Decision
     if (!p) continue;
     const errors: string[] = [];
     if ((d.consent ?? "").trim().length < 4) errors.push("Note how and when they agreed.");
-    if (!(GPA_BANDS as readonly string[]).includes(d.gpaBand)) errors.push("Pick a GPA band.");
+    if (!(GPA_BANDS as readonly string[]).includes(d.gpaBand) && d.gpaBand !== "unknown") errors.push("Pick a GPA band, or \"Not known\".");
     const chosen = p.jobs.filter((j) => d.include.includes(j.i));
     const positions = chosen.filter((j) => j.kind !== "internship").map((j) => ({ orgName: j.org, roleName: j.title, startYear: j.start, endYear: j.end && j.end >= j.start ? j.end : null }));
     const seen = new Set<string>();
@@ -213,6 +213,7 @@ export async function commitEnrichment(db: Db, text: string, decisions: Decision
         majorCip2: d.majorCip2 ?? p.majorCip2 ?? "", gpaBand: d.gpaBand, interests: [], positions, attempts, referral: "enrichment",
       },
       now,
+      { gpaOptional: true },
     );
     if (!v.ok) {
       results.push({ key: d.key, ok: false, errors: v.errors });

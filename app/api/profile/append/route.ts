@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const now = new Date();
   // Reuse submission validation with the profile's own background filled in.
-  const v = validateSubmission({ ...body, email: "owner@example.edu", attest13: true, attestAdultOrEnrolled: true, schoolId: profile.schoolId, gradYear: profile.gradYear, degreeLevel: profile.degreeLevel, majorCip2: profile.majorCip2, gpaBand: profile.gpaBand, interests: profile.interests }, now);
+  const v = validateSubmission({ ...body, email: "owner@example.edu", attest13: true, attestAdultOrEnrolled: true, schoolId: profile.schoolId, gradYear: profile.gradYear, degreeLevel: profile.degreeLevel, majorCip2: profile.majorCip2, gpaBand: profile.gpaBand, interests: profile.interests }, now, { gpaOptional: true });
   if (!v.ok) return Response.json({ ok: false, errors: v.errors }, { status: 400 });
   try {
     const r = await appendToProfile(db, profile.id, { ...v.value, gradYear: profile.gradYear }, { llm: defaultLlm() });

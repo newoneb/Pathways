@@ -65,6 +65,7 @@ export async function updateRecord(db: Db, id: number, f: { gradYear?: number; m
   if (f.gradYear && f.gradYear >= 1960 && f.gradYear <= new Date().getFullYear() + 6) set.gradYear = f.gradYear;
   if (f.majorCip2 && CIP2[f.majorCip2]) set.majorCip2 = f.majorCip2;
   if (f.gpaBand && (GPA_BANDS as readonly string[]).includes(f.gpaBand)) set.gpaBand = f.gpaBand as never;
+  if (f.gpaBand === "unknown") set.gpaBand = null;
   if (f.degreeLevel && (DEGREE_LEVELS as readonly string[]).includes(f.degreeLevel)) set.degreeLevel = f.degreeLevel as never;
   if (f.provenance && (PROVENANCES as readonly string[]).includes(f.provenance)) set.provenance = f.provenance as never;
   if (f.reviewStatus && (REVIEW_STATUSES as readonly string[]).includes(f.reviewStatus)) set.reviewStatus = f.reviewStatus;
@@ -173,8 +174,12 @@ export async function previewImport(db: Db, text: string, now = new Date()): Pro
     }
     if (schoolName && !school) errors.push(`School "${schoolName}" not found in the directory.`);
     if (school && school.label.toLowerCase() !== schoolName.toLowerCase()) warnings.push(`School matched to "${school.label}".`);
-    const gpa = gpaToBand(get("gpa"));
-    if (!gpa) errors.push("GPA must be a band like 3.4-3.69 or a number like 3.55.");
+    // Blank or "unknown" GPA is allowed for records an admin enters (D-052); they stay out of GPA comparisons.
+    const gpaRaw = get("gpa");
+    const gpaKnown = !(gpaRaw === "" || gpaRaw.toLowerCase() === "unknown");
+    const gpa = gpaKnown ? gpaToBand(gpaRaw) : null;
+    if (gpaKnown && !gpa) errors.push("GPA must be a band like 3.4-3.69, a number like 3.55, or blank if not known.");
+    if (!gpaKnown) warnings.push("GPA not known: this person is left out of GPA comparisons.");
     const major = majorToCip(get("major"));
     if (!major) errors.push(`Major "${get("major")}" not recognised. Use a field name from the form or its 2-digit code.`);
     const consent = get("consent_note");
@@ -203,14 +208,14 @@ export async function previewImport(db: Db, text: string, now = new Date()): Pro
       gradYear: Number(get("grad_year")),
       degreeLevel: get("degree") || "bachelors",
       majorCip2: major ?? "",
-      gpaBand: gpa ?? "",
+      gpaBand: gpa,
       interests: [],
       positions: jobs.map((j) => ({ orgName: j.org, roleName: j.role, startYear: Number(j.start), endYear: j.end ? Number(j.end) : null, compBand: j.pay || null })),
       attempts: attemptInputs,
       originalTrackId: original,
       referral: "import",
     };
-    const v = validateSubmission(raw, now);
+    const v = validateSubmission(raw, now, { gpaOptional: true });
     if (!v.ok) errors.push(...v.errors.filter((e) => !errors.includes(e)));
 
     // Duplicates: same real email, or same school, class, major and first job in Exits or earlier in this file.

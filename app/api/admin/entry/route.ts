@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const provenance = body.provenance === "evidence_verified" ? "evidence_verified" : "founder_entered";
   const email = typeof body.email === "string" && body.email.trim() ? body.email : placeholderEmail();
   const now = new Date();
-  const v = validateSubmission({ ...body, email }, now);
+  const v = validateSubmission({ ...body, email }, now, { gpaOptional: true });
   if (!v.ok) return Response.json({ ok: false, errors: v.errors }, { status: 400 });
   const saved = await saveSubmission(db, v.value, { now, llm: defaultLlm(), entry: { source: "founder", provenance, reviewStatus: "approved", enteredBy: adminId, consentEvidence: evidence } });
   await countEvent(db, "admin_entry", now);

@@ -135,6 +135,44 @@ test("the verification link marks the submission verified", async ({ page, reque
   await expect(page.getByText("1 (1 verified)")).toBeVisible();
 });
 
+test("a signed-in person fixes and removes parts of their own path", async ({ page, request }) => {
+  const tracks = await (await request.get("/api/search?q=Investment%20Banking&kinds=track")).json();
+  const trackId = tracks.hits?.[0]?.id ?? tracks[0]?.id;
+  const res = await request.post("/api/submit", {
+    headers: { "x-forwarded-for": "10.0.1.2" },
+    data: {
+      email: `edit-${Date.now()}@uchicago.edu`, attest13: true, attestAdultOrEnrolled: true, schoolId: 1, gradYear: 2025, degreeLevel: "bachelors",
+      majorCip2: "45", gpaBand: "3.9+", interests: [], positions: [{ orgName: "Evercore", roleName: "Investment Banking Analyst", startYear: 2025 }],
+      attempts: trackId ? [{ trackId, cycleYear: 2024, stageReached: "final_round", outcome: "no_offer" }] : [],
+    },
+  });
+  const { devLink } = await res.json();
+  await page.goto(devLink);
+  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await page.getByRole("link", { name: "Edit or add to my path" }).click();
+  await expect(page).toHaveURL(/\/account\/path/);
+
+  // Fix a year.
+  const job = page.getByTestId("path-job").first();
+  await job.getByRole("spinbutton", { name: /Start year/ }).fill("2024");
+  await job.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await expect(page.getByTestId("path-job").first().getByRole("spinbutton", { name: /Start year/ })).toHaveValue("2024");
+
+  // A contradictory answer is explained, not saved.
+  if (trackId) {
+    const attempt = page.getByTestId("path-attempt").first();
+    await attempt.getByRole("combobox", { name: /Result/ }).selectOption("offer_accepted");
+    await attempt.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "If you got an offer" })).toBeVisible();
+  }
+
+  // Remove the job.
+  await page.getByTestId("path-job").first().getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByTestId("path-job")).toHaveCount(0);
+  await expect(page.getByText("No jobs yet.")).toBeVisible();
+});
+
 test("typing fast never shows results for an older, shorter query", async ({ page }) => {
   // The first keystrokes hit a cold server: their answers ("Uni…" schools) arrive after the full name's.
   const full = "University of Chicago";

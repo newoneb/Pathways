@@ -46,7 +46,7 @@ export function radar(cohort: Cohort, q: RadarQuery) {
     for (const p of inIt) for (const i of p.interests) interestCounts.set(i, (interestCounts.get(i) ?? 0) + 1);
     const common = [...interestCounts].filter(([, n]) => n >= Math.max(K_MIN, inIt.length * 0.2)).map(([i]) => i);
     const overlap = q.interests.filter((i) => common.includes(i));
-    const tried = cohort.people.filter((p) => p.facts.attempts.some((a) => a.trackId === trackId) && (!q.gpaBand || Math.abs(gpaIndex(p.gpaBand) - gpaIndex(q.gpaBand)) <= 1));
+    const tried = cohort.people.filter((p) => p.facts.attempts.some((a) => a.trackId === trackId) && (!q.gpaBand || (p.gpaBand !== null && Math.abs(gpaIndex(p.gpaBand) - gpaIndex(q.gpaBand)) <= 1)));
     const triedOutcome = (p: Person) => [...p.facts.attempts].filter((a) => a.trackId === trackId).sort((a, b) => b.cycle - a.cycle)[0]?.outcome;
     const positionIn = (p: Person) => p.facts.positions.findIndex((x) => x.family === tr.targetFamily);
     const yrs = medianOf(cohort.people.filter((p) => p.facts.attempts.some((a) => a.trackId === trackId)), (p) => {

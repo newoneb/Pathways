@@ -24,7 +24,7 @@ export type FactApp = { trackId: number | null; orgId: number | null; orgType: s
 export type Facts = { positions: FactPosition[]; attempts: FactAttempt[]; offers: FactOffer[]; intents: FactIntent[]; checkins: FactCheckin[]; apps: FactApp[]; conversations: number };
 
 export type CohortRow = {
-  schoolId: number | null; schoolTier: number | null; gradYear: number; degreeLevel: string; majorCip2: string; gpaBand: string;
+  schoolId: number | null; schoolTier: number | null; gradYear: number; degreeLevel: string; majorCip2: string; gpaBand: string | null;
   interests: string[]; verified: boolean; provenance: string; referral: string | null; facts: Facts;
 };
 
@@ -194,6 +194,7 @@ export function matches(p: Person, c: Criteria): boolean {
   if (c.schoolTier && p.schoolTier !== c.schoolTier) return false;
   if (c.majorCip2 && p.majorCip2 !== c.majorCip2) return false;
   if (c.gpaBand) {
+    if (!p.gpaBand) return false; // GPA not known: never counted as matching a GPA (D-052)
     const d = Math.abs(gpaBandIndex(p.gpaBand) - gpaBandIndex(c.gpaBand));
     if (c.gpaNear ? d > 1 : d !== 0) return false;
   }

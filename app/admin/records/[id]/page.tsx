@@ -67,7 +67,7 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
         <label className="block"><span className="label">Graduation year</span><input name="gradYear" type="number" defaultValue={p.gradYear} className={sel} /></label>
         <label className="block"><span className="label">Degree</span><select name="degreeLevel" defaultValue={p.degreeLevel} className={sel}>{DEGREE_LEVELS.map((d) => <option key={d}>{d}</option>)}</select></label>
         <label className="block"><span className="label">Major</span><select name="majorCip2" defaultValue={p.majorCip2} className={sel}>{Object.entries(CIP2).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
-        <label className="block"><span className="label">GPA band</span><select name="gpaBand" defaultValue={p.gpaBand} className={sel}>{GPA_BANDS.map((g) => <option key={g}>{g}</option>)}</select></label>
+        <label className="block"><span className="label">GPA band</span><select name="gpaBand" defaultValue={p.gpaBand ?? "unknown"} className={sel}>{GPA_BANDS.map((g) => <option key={g}>{g}</option>)}<option value="unknown">Not known</option></select></label>
         <label className="block"><span className="label">Provenance</span><select name="provenance" defaultValue={p.provenance} className={sel}>{PROVENANCES.map((v) => <option key={v} value={v}>{PROVENANCE_LABELS[v]}</option>)}</select></label>
         <label className="block"><span className="label">Review status</span><select name="reviewStatus" defaultValue={p.reviewStatus} className={sel}>{REVIEW_STATUSES.map((v) => <option key={v}>{v}</option>)}</select></label>
         <div className="sm:col-span-3"><button className="btn">Save changes</button></div>

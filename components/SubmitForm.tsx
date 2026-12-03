@@ -1,6 +1,7 @@
 "use client";
 // F1 multi-step form: school & major → GPA band → interests → positions → attempts. Target: under 3 minutes.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Autocomplete, type Choice } from "./Autocomplete";
 import { CIP2, COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, HOURS_BANDS, INTERESTS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OFFER_REASON_LABELS, OFFER_REASONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES } from "@/lib/taxonomy";
@@ -20,6 +21,7 @@ const input = "field";
 export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode = "self" }: { tracks: { id: number; name: string }[]; initialSchool: Choice | null; referral: string | null; cities?: { id: number; name: string }[]; mode?: "self" | "admin" | "append" }) {
   const admin = mode === "admin";
   const append = mode === "append";
+  const router = useRouter();
   const [consentNote, setConsentNote] = useState("");
   const [provenance, setProvenance] = useState("founder_entered");
   const thisYear = new Date().getFullYear();
@@ -92,7 +94,10 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
       const res = await fetch(admin ? "/api/admin/entry" : append ? "/api/profile/append" : "/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(admin ? { ...body, consentEvidence: consentNote, provenance } : body) });
       const data = await res.json();
       if (!data.ok) setErrors(data.errors ?? ["Something went wrong."]);
-      else setDone(data);
+      else {
+        setDone(data);
+        if (append) router.refresh(); // the list of your path above the form shows the new items
+      }
     } catch {
       setErrors(["Network error. Please try again."]);
     } finally {
@@ -107,7 +112,7 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
         <p>It counts in the numbers after the next hourly update.{done.queued > 0 ? ` We couldn't match ${done.queued} name(s) to our list; a person will review them.` : ""}</p>
         <p className="flex flex-wrap gap-3">
           <Link href="/account" className="btn">Back to your account</Link>
-          <a href="/account/path" className="btn-quiet text-accent-ink">Add more</a>
+          <a href="/account/path#add" className="btn-quiet text-accent-ink">Add more</a>
         </p>
       </div>
     );
@@ -211,13 +216,20 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
             <fieldset>
               <legend className="label">GPA band</legend>
               <p className="note">Stored only as a band, never the exact number.</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className={`mt-3 grid grid-cols-2 gap-2 ${admin ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
                 {GPA_BANDS.map((g) => (
                   <label key={g} className="choice tabular justify-center">
                     <input type="radio" name="gpa" value={g} className="sr-only" checked={gpa === g} onChange={() => setGpa(g)} />
                     {GPA_LABELS[g]}
                   </label>
                 ))}
+                {admin ? (
+                  // D-052: an admin entering someone else's path may not know their GPA.
+                  <label className="choice justify-center">
+                    <input type="radio" name="gpa" value="unknown" className="sr-only" checked={gpa === "unknown"} onChange={() => setGpa("unknown")} />
+                    Not known
+                  </label>
+                ) : null}
               </div>
             </fieldset>
             <fieldset>

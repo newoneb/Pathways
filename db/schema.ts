@@ -128,7 +128,9 @@ export const profiles = pgTable("profiles", {
   degreeLevel: degreeLevel("degree_level").notNull(),
   majorCip2: text("major_cip2").notNull(),
   secondMajorCip2: text("second_major_cip2"),
-  gpaBand: gpaBand("gpa_band").notNull(), // bands only, never exact GPA (§14.4)
+  // Bands only, never exact GPA (§14.4). Null only for records an admin entered without knowing the GPA (D-052);
+  // self-submissions always have one. Null never matches a GPA filter and never counts in GPA breakdowns.
+  gpaBand: gpaBand("gpa_band"),
   interests: text("interests").array().notNull().default(emptyTextArray),
   isSynthetic: boolean("is_synthetic").notNull().default(false), // Phase 3 fixtures; excluded in production
   verifiedAt: ts("verified_at"), // set when this submission's magic link is clicked (D-014)
@@ -485,7 +487,7 @@ export const cohortFacts = pgTable("cohort_facts", {
   gradYear: integer("grad_year").notNull(),
   degreeLevel: text("degree_level").notNull(),
   majorCip2: text("major_cip2").notNull(),
-  gpaBand: text("gpa_band").notNull(),
+  gpaBand: text("gpa_band"),
   interests: text("interests").array().notNull().default(emptyTextArray),
   verified: boolean("verified").notNull(),
   provenance: text("provenance").notNull(),

@@ -154,7 +154,7 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     const next = a.nextPositionId ? posById.get(a.nextPositionId) : undefined;
     const nextKey = next ? roleNode(next.family, next.orgType) : "?";
     for (const tierDim of [null, tier]) {
-      for (const gpaDim of [null, p.gpaBand]) {
+      for (const gpaDim of p.gpaBand ? [null, p.gpaBand] : [null]) {
         for (const nextDim of [null, nextKey]) {
           add(outcomes, JSON.stringify([a.trackId, a.outcome, nextDim, tierDim, gpaDim]), a.profileId, v);
         }

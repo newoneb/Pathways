@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   const match = await runMatch(db, {
     schoolTier: await schoolTier(db, v.value.schoolId),
     majorCip2: v.value.majorCip2,
-    gpaBand: v.value.gpaBand,
+    gpaBand: v.value.gpaBand ?? "",
     interests: v.value.interests,
     gradYear: v.value.gradYear,
     trackId: v.value.attempts[0]?.trackId ?? null,

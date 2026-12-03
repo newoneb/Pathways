@@ -21,7 +21,7 @@ export type Candidate = {
   profileId: number;
   schoolTier: number | null;
   majorCip2: string;
-  gpaBand: string;
+  gpaBand: string | null; // null: GPA not known (D-052), scores 0 on the GPA term
   interests: string[];
   gradYear: number;
   weight: number; // verification weight: 1 or 0.25
@@ -47,7 +47,7 @@ export function similarity(q: MatchQuery, p: Candidate, w = MATCH_WEIGHTS): numb
   const tier = q.schoolTier !== null && q.schoolTier === p.schoolTier ? 1 : 0;
   const major = q.majorCip2 === p.majorCip2 ? 1 : 0;
   const gq = gpaBandIndex(q.gpaBand);
-  const gp = gpaBandIndex(p.gpaBand);
+  const gp = p.gpaBand ? gpaBandIndex(p.gpaBand) : -1;
   const gpa = gq < 0 || gp < 0 ? 0 : 1 - Math.abs(gq - gp) / 4;
   return (
     w.school * tier +

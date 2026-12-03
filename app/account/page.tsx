@@ -65,10 +65,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       <section className="mt-12 space-y-3">
         <h2 className="section-head">Keep your path current</h2>
-        <p className="text-ink-2">Partial is fine. Add jobs, recruiting attempts or offers whenever something changes; every update makes the numbers better for the next person.</p>
+        <p className="text-ink-2">Partial is fine. Fix mistakes, or add jobs, recruiting attempts and offers whenever something changes; every update makes the numbers better for the next person.</p>
         <div className="flex flex-wrap gap-3">
           <Link href={profile ? "/account/path" : "/submit"} className="btn">
-            {profile ? "Add to my path" : "Add my path"}
+            {profile ? "Edit or add to my path" : "Add my path"}
           </Link>
           <Link href="/checkin" className="btn-quiet border border-rule no-underline">
             Satisfaction check-in

@@ -28,7 +28,7 @@ export function EnrichmentReview() {
       if (!r.ok) return setError(r.error);
       setError(null);
       setPeople(r.people);
-      setRows(Object.fromEntries(r.people.map((p) => [p.key, { on: false, consent: "", gpa: "", school: { id: p.schoolId, label: p.schoolLabel ?? "" }, grad: p.gradYear ? String(p.gradYear) : "", major: p.majorCip2 ?? "", include: p.jobs.filter((j) => j.include).map((j) => j.i) }])));
+      setRows(Object.fromEntries(r.people.map((p) => [p.key, { on: false, consent: "", gpa: "unknown", school: { id: p.schoolId, label: p.schoolLabel ?? "" }, grad: p.gradYear ? String(p.gradYear) : "", major: p.majorCip2 ?? "", include: p.jobs.filter((j) => j.include).map((j) => j.i) }])));
     });
 
   const commit = () =>
@@ -76,7 +76,7 @@ export function EnrichmentReview() {
                   {r.on ? (
                     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <label className="block sm:col-span-2"><span className="label">How and when they agreed</span><input className="field" value={r.consent} placeholder="e.g. Said yes by text, Dec 2026" onChange={(e) => set(p.key, { consent: e.target.value })} /></label>
-                      <label className="block"><span className="label">GPA band</span><select className="field" value={r.gpa} onChange={(e) => set(p.key, { gpa: e.target.value })}><option value="">Ask them</option>{GPA_BANDS.map((g) => <option key={g} value={g}>{GPA_LABELS[g]}</option>)}</select></label>
+                      <label className="block"><span className="label">GPA band</span><select className="field" value={r.gpa} onChange={(e) => set(p.key, { gpa: e.target.value })}><option value="unknown">Not known</option>{GPA_BANDS.map((g) => <option key={g} value={g}>{GPA_LABELS[g]}</option>)}</select></label>
                       <label className="block"><span className="label">Graduation year</span><input className="field" type="number" value={r.grad} onChange={(e) => set(p.key, { grad: e.target.value })} /></label>
                       <div className="sm:col-span-2"><Autocomplete kinds="school" label="School" value={r.school} allowFreeText={false} onChange={(c) => set(p.key, { school: c })} /></div>
                       <label className="block sm:col-span-2"><span className="label">Major{p.majorRaw ? ` (listed: ${p.majorRaw})` : ""}</span><select className="field" value={r.major} onChange={(e) => set(p.key, { major: e.target.value })}><option value="">Pick one</option>{Object.entries(CIP2).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>

@@ -40,7 +40,7 @@ export type SubmissionInput = {
   degreeLevel: string;
   majorCip2: string;
   secondMajorCip2?: string | null;
-  gpaBand: string;
+  gpaBand: string | null; // null only for admin-entered records with the GPA not known (D-052)
   interests: string[];
   positions: PositionInput[];
   attempts: AttemptInput[];
@@ -54,7 +54,10 @@ const isInt = (v: unknown, min: number, max: number): v is number => typeof v ==
 const optStr = (v: unknown, max = 120) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
 
 /** Validates untrusted JSON. Returns field-level errors a person can act on. */
-export function validateSubmission(raw: unknown, now: Date): { ok: true; value: SubmissionInput } | { ok: false; errors: string[] } {
+/** True for the values an admin form sends when a contributor's GPA isn't known (D-052). */
+export const gpaUnknown = (v: unknown) => v === null || v === undefined || v === "" || v === "unknown";
+
+export function validateSubmission(raw: unknown, now: Date, opts: { gpaOptional?: boolean } = {}): { ok: true; value: SubmissionInput } | { ok: false; errors: string[] } {
   const errors: string[] = [];
   const r = (raw ?? {}) as Record<string, unknown>;
   const year = now.getUTCFullYear();
@@ -73,7 +76,8 @@ export function validateSubmission(raw: unknown, now: Date): { ok: true; value: 
   if (!DEGREE_LEVELS.includes(r.degreeLevel as never)) errors.push("Pick a degree level.");
   if (typeof r.majorCip2 !== "string" || !/^\d{2}$/.test(r.majorCip2)) errors.push("Pick a major.");
   if (r.secondMajorCip2 != null && (typeof r.secondMajorCip2 !== "string" || !/^\d{2}$/.test(r.secondMajorCip2))) errors.push("Second major looks wrong.");
-  if (!GPA_BANDS.includes(r.gpaBand as never)) errors.push("Pick a GPA band.");
+  const gpaMissing = opts.gpaOptional && gpaUnknown(r.gpaBand);
+  if (!gpaMissing && !GPA_BANDS.includes(r.gpaBand as never)) errors.push("Pick a GPA band.");
   const interests = Array.isArray(r.interests) ? r.interests.filter((i): i is string => typeof i === "string") : [];
   if (interests.length > 5 || interests.some((i) => !INTERESTS.includes(i as never))) errors.push("Pick up to 5 interests from the list.");
 
@@ -162,7 +166,7 @@ export function validateSubmission(raw: unknown, now: Date): { ok: true; value: 
       degreeLevel: r.degreeLevel as string,
       majorCip2: r.majorCip2 as string,
       secondMajorCip2: (r.secondMajorCip2 as string | null) ?? null,
-      gpaBand: r.gpaBand as string,
+      gpaBand: gpaMissing ? null : (r.gpaBand as string),
       interests: Array.from(new Set(interests)),
       positions,
       attempts,
