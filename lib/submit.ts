@@ -278,7 +278,7 @@ async function writePathRows(tx: Db, profileId: number, v: Pick<SubmissionInput,
 
 export type SaveResult = { userId: string; profileId: number; token: string; queued: number; flagged: boolean };
 /** How a record entered Exits (D-040, D-043). Self-submissions use the defaults. */
-export type EntryMeta = { source: "self" | "founder" | "csv"; provenance: "self_reported" | "founder_entered" | "evidence_verified"; reviewStatus: "approved" | "pending"; enteredBy: string | null; consentEvidence?: string | null };
+export type EntryMeta = { source: "self" | "founder" | "csv" | "enrichment"; provenance: "self_reported" | "founder_entered" | "evidence_verified"; reviewStatus: "approved" | "pending"; enteredBy: string | null; consentEvidence?: string | null };
 export const SELF_ENTRY: EntryMeta = { source: "self", provenance: "self_reported", reviewStatus: "approved", enteredBy: null };
 /** Founder-entered contributors without an email get an undeliverable placeholder (.invalid is reserved). */
 export const PLACEHOLDER_DOMAIN = "founder-entered.invalid";

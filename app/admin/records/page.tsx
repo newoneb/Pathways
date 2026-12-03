@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Records · Admin", robots: { index: false } };
 
 type SP = { status?: string; source?: string; q?: string; deleted?: string };
-const SOURCE: Record<string, string> = { self: "Self-submitted", founder: "Founder entry", csv: "CSV import" };
+const SOURCE: Record<string, string> = { self: "Self-submitted", founder: "Founder entry", csv: "CSV import", enrichment: "Enrichment import" };
 
 export default async function RecordsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const db = await getDb();
@@ -43,7 +43,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
         </form>
       </div>
       <p className="text-sm text-ink-2">
-        {counts.self} self-submitted · {counts.founder} founder-entered · {counts.csv} imported. Only approved records count in public numbers.
+        {counts.self} self-submitted · {counts.founder} founder-entered · {counts.csv} from CSV · {counts.enrichment} from enrichment. Only approved records count in public numbers.
       </p>
       <form action={reviewAction}>
         <div className="overflow-x-auto">

@@ -17,7 +17,7 @@ export const placeholderEmail = () => `contributor-${crypto.randomUUID().slice(0
 export async function listRecords(db: Db, f: { status?: string; source?: string; q?: string; limit?: number }) {
   const where = [] as ReturnType<typeof eq>[];
   if (f.status && (REVIEW_STATUSES as readonly string[]).includes(f.status)) where.push(eq(t.profiles.reviewStatus, f.status));
-  if (f.source && ["self", "founder", "csv"].includes(f.source)) where.push(eq(t.profiles.source, f.source));
+  if (f.source && ["self", "founder", "csv", "enrichment"].includes(f.source)) where.push(eq(t.profiles.source, f.source));
   where.push(eq(t.profiles.isSynthetic, false));
   const q = (f.q ?? "").trim();
   const rows = await db
@@ -37,7 +37,7 @@ export async function listRecords(db: Db, f: { status?: string; source?: string;
 export async function recordCounts(db: Db) {
   const rows = await db.select({ review: t.profiles.reviewStatus, source: t.profiles.source, n: sql<number>`count(*)::int` }).from(t.profiles).where(eq(t.profiles.isSynthetic, false)).groupBy(t.profiles.reviewStatus, t.profiles.source);
   const by = (k: "review" | "source", v: string) => rows.filter((r) => r[k] === v).reduce((s, r) => s + Number(r.n), 0);
-  return { pending: by("review", "pending"), approved: by("review", "approved"), rejected: by("review", "rejected"), self: by("source", "self"), founder: by("source", "founder"), csv: by("source", "csv") };
+  return { pending: by("review", "pending"), approved: by("review", "approved"), rejected: by("review", "rejected"), self: by("source", "self"), founder: by("source", "founder"), csv: by("source", "csv"), enrichment: by("source", "enrichment") };
 }
 
 export async function getRecord(db: Db, id: number) {
@@ -125,10 +125,23 @@ export function gpaToBand(raw: string): string | null {
   if (!Number.isFinite(n) || n < 0 || n > 4.5) return null;
   return n < 3 ? "<3.0" : n < 3.4 ? "3.0-3.39" : n < 3.7 ? "3.4-3.69" : n < 3.9 ? "3.7-3.89" : "3.9+";
 }
+/** Common majors and where the CIP 2020 taxonomy files them. */
+const MAJOR_SYNONYMS: Record<string, string> = {
+  economics: "45", "business economics": "45", "applied economics": "45", "financial economics": "45", "political science": "45", government: "45",
+  "political science and government": "45", politics: "45", "urban studies": "45", sociology: "45", anthropology: "45", "international relations": "45",
+  finance: "52", accounting: "52", management: "52", "business administration": "52", "business management": "52", marketing: "52", "real estate": "52",
+  "computer science": "11", "information science": "11", "data science": "30", "cognitive science": "30", neuroscience: "26",
+  mathematics: "27", "applied mathematics": "27", statistics: "27", "computer science and mathematics": "11",
+  physics: "40", chemistry: "40", engineering: "14", "mechanical engineering": "14", "electrical engineering": "14", "nuclear engineering": "14",
+  art: "50", "fine arts": "50", "studio art": "50", "industrial design": "50", design: "50", "graphic design": "50", architecture: "04",
+  "english language": "23", "english language and literature": "23", literature: "23", "international business": "52", leadership: "52",
+  philosophy: "38", "religious studies": "38", history: "54", english: "23", classics: "16", russian: "16", spanish: "16", "public policy": "44",
+};
 export function majorToCip(raw: string): string | null {
   const v = raw.trim().toLowerCase();
   if (/^\d{2}$/.test(v) && CIP2[v]) return v;
   if (!v) return null;
+  if (MAJOR_SYNONYMS[v]) return MAJOR_SYNONYMS[v];
   const hit = Object.entries(CIP2).find(([, name]) => name.toLowerCase() === v) ?? Object.entries(CIP2).find(([, name]) => name.toLowerCase().includes(v) || v.includes(name.toLowerCase().split(" (")[0]));
   return hit?.[0] ?? null;
 }
