@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin", robots: { index: false } };
 
 const box = "border-t-2 border-ink pt-4";
-const field = "min-h-9 rounded-[2px] border border-[#b9bab3] bg-card px-2 py-1.5 text-sm";
+const field = "min-h-9 rounded-[2px] border border-line bg-card px-2 py-1.5 text-sm";
 
 export default async function AdminPage() {
   const db = await getDb();
@@ -33,10 +33,10 @@ export default async function AdminPage() {
       <section className={box}>
         <h2 className="text-2xl">Metrics (last 8 weeks)</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          <div><div className="text-ink-2">Give-to-get wall views</div><div className="font-serif text-xl">{m.wallViews}</div></div>
-          <div><div className="text-ink-2">Submissions</div><div className="font-serif text-xl">{m.submitCompletes}</div></div>
-          <div><div className="text-ink-2">Conversion</div><div className="font-serif text-xl">{m.conversion === null ? "n/a" : `${m.conversion}%`}</div></div>
-          <div><div className="text-ink-2">Cells with n ≥ 5</div><div className="font-serif text-xl">{m.coverage.schoolTrackCells} school×track · {m.coverage.firmGroupCells} firm×group</div></div>
+          <div><div className="text-ink-2">Give-to-get wall views</div><div className="font-display text-xl">{m.wallViews}</div></div>
+          <div><div className="text-ink-2">Submissions</div><div className="font-display text-xl">{m.submitCompletes}</div></div>
+          <div><div className="text-ink-2">Conversion</div><div className="font-display text-xl">{m.conversion === null ? "n/a" : `${m.conversion}%`}</div></div>
+          <div><div className="text-ink-2">Cells with n ≥ 5</div><div className="font-display text-xl">{m.coverage.schoolTrackCells} school×track · {m.coverage.firmGroupCells} firm×group</div></div>
         </div>
         <table className="mt-4 w-full text-sm">
           <thead><tr className="text-left text-ink-2"><th className="font-normal">Week of</th><th className="font-normal">Submissions</th><th className="font-normal">Verified</th></tr></thead>

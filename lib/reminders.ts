@@ -41,7 +41,7 @@ export async function sendReminders(db: Db, now = new Date()): Promise<{ due: nu
     const ok = await sendEmail({
       to: u.email,
       subject: "A year on: how is it going?",
-      text: `A year ago you asked Exits to check in. Two minutes: would you choose your path again, and has anything changed (a new job, a new offer)?\n\n${link}\n\nThat link signs you in and opens your check-in. It works for 30 minutes; after that, sign in at ${siteUrl()}/login.\n\nYour answers only ever count in totals of five or more people.\n\nStop these reminders: ${stopLink(u.id)}`,
+      text: `A year ago you asked Aheadways to check in. Two minutes: would you choose your path again, and has anything changed (a new job, a new offer)?\n\n${link}\n\nThat link signs you in and opens your check-in. It works for 30 minutes; after that, sign in at ${siteUrl()}/login.\n\nYour answers only ever count in totals of five or more people.\n\nStop these reminders: ${stopLink(u.id)}`,
     });
     if (ok) {
       sent++;

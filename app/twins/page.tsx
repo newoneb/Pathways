@@ -18,6 +18,7 @@ import { currentUserId, hasFullAccess } from "@/lib/session";
 import { encodeShare } from "@/lib/share";
 import { CIP2, GPA_BANDS } from "@/lib/taxonomy";
 import { parseTwins, relaxations, twinsHref, twinsReport } from "@/lib/twins";
+import { withVia } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
@@ -210,18 +211,18 @@ export default async function TwinsPage({ searchParams }: { searchParams: Promis
                   {report.limitations.map((l) => (
                     <li key={l}>{l}</li>
                   ))}
-                  <li>Exits never shows a number backed by fewer than five verified people, and never shows anyone&apos;s individual path.</li>
+                  <li>Aheadways never shows a number backed by fewer than five verified people, and never shows anyone&apos;s individual path.</li>
                 </ul>
               </Section>
 
               <Section title="Share or keep this report">
                 <p className="max-w-[60ch] text-ink-2">The link holds only your search, never your identity. Anyone who opens it sees the same totals.</p>
                 <div className="max-w-xl">
-                  <CopyLink url={`${siteUrl()}${href}`} label="Copy report link" />
+                  <CopyLink url={withVia(`${siteUrl()}${href}`, "twins")} label="Copy report link" />
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   {shareToken ? (
-                    <Link href={`/share?d=${shareToken}`} className="btn">
+                    <Link href={withVia(`/share?d=${shareToken}`, "share")} className="btn">
                       Share as a card: “People like me end up in…”
                     </Link>
                   ) : null}

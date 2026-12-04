@@ -9,6 +9,7 @@ import { getDb } from "@/lib/db";
 import { siteUrl } from "@/lib/env";
 import { getSchool } from "@/lib/queries";
 import { hasFullAccess } from "@/lib/session";
+import { withVia } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ school: string; year: string }> };
@@ -30,7 +31,7 @@ export default async function ClassPage({ params }: Props) {
   if (view.status === "not_found") notFound();
   const s = view.school;
   const report = campusReport(await loadCohort(db), s.id, classYear);
-  const invite = `${siteUrl()}/submit?ref=${encodeURIComponent(`school:${s.slug}:${classYear}`)}&school=${s.id}`;
+  const invite = withVia(`${siteUrl()}/submit?ref=${encodeURIComponent(`school:${s.slug}:${classYear}`)}&school=${s.id}`, "school");
   return (
     <article>
       <PageHead title={`${s.name}, class of ${classYear}`} dateline={["Class census"]}>

@@ -9,5 +9,5 @@ export async function GET(req: Request) {
   const s = url.searchParams.get("s") ?? "";
   if (!/^[0-9a-f-]{36}$/.test(u) || !verifyStop(u, s)) return new Response("This link isn't valid.", { status: 400 });
   await setReminders(await getDb(), u, false);
-  return new Response("Done: you won't get reminder emails from Exits any more.", { headers: { "content-type": "text/plain; charset=utf-8" } });
+  return new Response("Done: you won't get reminder emails from Aheadways any more.", { headers: { "content-type": "text/plain; charset=utf-8" } });
 }

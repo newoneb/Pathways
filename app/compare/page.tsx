@@ -16,6 +16,7 @@ import { siteUrl } from "@/lib/env";
 import { countEvent } from "@/lib/events";
 import { trackOptions } from "@/lib/queries";
 import { currentUserId, hasFullAccess } from "@/lib/session";
+import { withVia } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 type SP = { c?: string; goal?: string };
@@ -143,7 +144,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                         </th>
                         {r.values.map((v, j) => (
                           <td key={j} className="tabular py-3 align-top">
-                            {v ? <span className="font-serif text-lg font-semibold">{v}</span> : <span className="text-sm text-ink-2">Not enough data</span>}
+                            {v ? <span className="font-display text-lg font-semibold">{v}</span> : <span className="text-sm text-ink-2">Not enough data</span>}
                             {v && r.notes?.[j] ? <span className="note block">likely {r.notes[j]}</span> : null}
                           </td>
                         ))}
@@ -204,7 +205,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           {ready ? (
             <Section title="Share or save this comparison">
               <div className="max-w-xl">
-                <CopyLink url={`${siteUrl()}${href}`} label="Copy comparison link" />
+                <CopyLink url={withVia(`${siteUrl()}${href}`, "compare")} label="Copy comparison link" />
               </div>
               {signedIn ? <SaveLink kind="compare" title={optionTitle(options)} path={href} /> : null}
               <p className="text-ink-2">

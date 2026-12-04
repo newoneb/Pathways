@@ -29,8 +29,8 @@ export default async function SharedWrapped({ params }: Props) {
     <div className="mx-auto grid max-w-4xl items-center gap-10 md:grid-cols-[minmax(0,1fr)_18rem]">
       <WrappedCard data={card} />
       <div className="space-y-4">
-        <h1 className="font-serif text-3xl font-semibold">Recruiting, wrapped.</h1>
-        <p className="text-ink-2">Track your applications on Exits and get your own card at the end of the season. Then see where people like you actually ended up.</p>
+        <h1 className="font-display text-3xl font-semibold">Recruiting, wrapped.</h1>
+        <p className="text-ink-2">Track your applications on Aheadways and get your own card at the end of the season. Then see where people like you actually ended up.</p>
         <Link href="/wrapped" className="btn">Make my Wrapped</Link>
         <p><Link href="/twins" className="text-accent-ink underline">Find my career twins</Link></p>
       </div>

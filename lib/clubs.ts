@@ -113,7 +113,7 @@ export async function addClubToPath(
   let created = false;
   if (pick.clubId) {
     [club] = await db.select({ id: t.clubs.id, name: t.clubs.name, slug: t.clubs.slug }).from(t.clubs).where(eq(t.clubs.id, pick.clubId));
-    if (!club) return { ok: false, error: "That club isn't on Exits any more." };
+    if (!club) return { ok: false, error: "That club isn't on Aheadways any more." };
   } else {
     const name = cleanClubName(pick.name ?? "");
     if (name.length < 2) return { ok: false, error: "Add the club's name." };

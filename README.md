@@ -1,6 +1,6 @@
-# Exits
+# Aheadways
 
-Where people actually go after a firm, a failed recruiting attempt, or a school — built only from
+(Called Exits until D-071; the repository is still Pathways.) Where people actually go after a firm, a failed recruiting attempt, or a school — built only from
 verified, anonymized paths, and shown only as aggregates of 5 or more people.
 
 - **/exits/[firm]**: where people go after a firm or group (Sankey + banded distribution)
@@ -59,7 +59,7 @@ Nothing below has been run yet; it needs your accounts.
    |---|---|
    | `DATABASE_URL` | the Postgres connection string |
    | `SESSION_SECRET` | 32+ random characters (`openssl rand -base64 32`) |
-   | `SITE_URL` | `https://your-domain` (no trailing slash) |
+   | `SITE_URL` | `https://aheadways.com` (no trailing slash) |
    | `RECOMPUTE_TOKEN` | random token (`openssl rand -hex 24`) used by the hourly job |
    | `RESEND_API_KEY`, `EMAIL_FROM` | magic-link email via [Resend](https://resend.com); `EMAIL_FROM` must be a verified sender domain |
 
@@ -78,6 +78,19 @@ Nothing below has been run yet; it needs your accounts.
    `DATABASE_URL=… npm run ingest:j2j -- path/to/j2jod_file.csv.gz` (download from https://lehd.ces.census.gov/data/).
 7. **Admin.** Sign in once at `/login` on the live site, then:
    `DATABASE_URL=… npm run make-admin -- you@school.edu`
+8. **Custom domain (aheadways.com).** In Netlify, *Domain management → Add a domain*, enter
+   `aheadways.com` (Netlify adds `www.aheadways.com` with it). Then point the domain at Netlify, either way:
+   - **Netlify DNS** (simplest for a new domain): pick *Set up Netlify DNS*, then replace the name servers at
+     your registrar with the four Netlify lists. Copy any records you want to keep first (none, on a fresh
+     domain). Both names then run through Netlify's CDN, and HTTPS is issued on its own.
+   - **Keep your registrar's DNS:** `ALIAS`/`ANAME`/flattened `CNAME` for `@` → `apex-loadbalancer.netlify.com`,
+     or, if your registrar has none of those, `A` for `@` → `75.2.60.5`; and `CNAME` for `www` →
+     `<your-site>.netlify.app`. Delete any other `A` or `AAAA` records at `@` (parking pages). Netlify
+     recommends `www` as the primary domain in this setup.
+
+   Then set `SITE_URL` to the primary address and redeploy, so email, share links, the sitemap and link
+   previews use it. DNS can take up to a day; *Domain management* shows when DNS is verified and HTTPS is
+   ready. People signed in on the old `netlify.app` address sign in once more on the new one.
 
 **Hourly recompute.** `netlify/functions/recompute.mts` is a scheduled function (`@hourly`, published
 deploys only). It calls `POST /api/recompute` with `RECOMPUTE_TOKEN`. Public pages read only the

@@ -1,7 +1,7 @@
-# Exits: product context
+# Aheadways: product context
 
 ## What it is
-Exits shows where people actually went after a firm, a group, a school, or a recruiting attempt
+Aheadways (called Exits until D-071) shows where people actually went after a firm, a group, a school, or a recruiting attempt
 that didn't end in an offer. Every public number is an aggregate of verified, anonymous paths:
 five people or more per figure, counts shown as ranges, shares rounded to 5%.
 
@@ -23,4 +23,5 @@ A laptop in a library at night, or a phone between classes. Short visits with on
 ## Brand commitments
 - No individual path is ever shown. The privacy rules are part of the design, not fine print.
 - Plain language. No hype words, no invented figures, no testimonials.
+- The brand's voice: optimistic, useful, direct. Never promise a guaranteed outcome.
 - Census-derived numbers are always labeled with their source.

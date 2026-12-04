@@ -104,7 +104,7 @@ export default async function CheckinPage() {
         <TrackInput tracks={tracks} name="alt" value="" label="If you could choose again, what would you pick instead? (skip if the same)" optional />
         <button className="btn">Save my check-in</button>
       </form>
-      <p className="mt-6 text-sm text-ink-2">See the totals: <Link href="/satisfaction" className="text-accent-ink underline">the Exits Satisfaction Index</Link>.</p>
+      <p className="mt-6 text-sm text-ink-2">See the totals: <Link href="/satisfaction" className="text-accent-ink underline">the Aheadways Satisfaction Index</Link>.</p>
     </div>
   );
 }

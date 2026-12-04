@@ -12,6 +12,7 @@ import { siteUrl } from "@/lib/env";
 import { getSchool } from "@/lib/queries";
 import { hasFullAccess } from "@/lib/session";
 import { countryName } from "@/lib/taxonomy";
+import { withVia } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ school: string }> };
@@ -37,7 +38,7 @@ export default async function SchoolPage({ params }: Props) {
   const s = view.school;
   const report = campusReport(await loadCohort(db), s.id);
   const pseo = s.opeid ? await pseoIndustriesForSchool(db, s.opeid) : null;
-  const invite = `${siteUrl()}/submit?ref=${encodeURIComponent(`school:${s.slug}`)}&school=${s.id}`;
+  const invite = withVia(`${siteUrl()}/submit?ref=${encodeURIComponent(`school:${s.slug}`)}&school=${s.id}`, "school");
   const host = s.website ? s.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : null;
   return (
     <article>

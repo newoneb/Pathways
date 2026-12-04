@@ -1,4 +1,4 @@
-// Every career path, by industry (D-066): the point of Exits is that finance is one corner of a big map.
+// Every career path, by industry (D-066): the point of Aheadways is that finance is one corner of a big map.
 import Link from "next/link";
 import { PageHead } from "@/components/ExitsView";
 import { SECTOR_BLURBS, careerDirectory } from "@/lib/careers";
@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Career paths: real estate, medicine, law, consulting, economics, tech and more",
-  description: "Every career path on Exits by industry, with internships open now and where people like you ended up.",
+  description: "Every career path on Aheadways by industry, with internships open now and where people like you ended up.",
 };
 
 export default async function CareersPage() {

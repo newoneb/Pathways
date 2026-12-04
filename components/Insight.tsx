@@ -61,7 +61,7 @@ export function RateFigure({ rate, label, small }: { rate: Rate; label: string; 
       <p className="text-sm text-ink-2">{label}</p>
       {rate.status === "ok" ? (
         <>
-          <p className={small ? "mt-1 font-serif text-2xl font-semibold tabular" : "figure mt-1"}>{rate.pct}%</p>
+          <p className={small ? "mt-1 font-display text-2xl font-semibold tabular" : "figure mt-1"}>{rate.pct}%</p>
           <p className="note mt-1">
             Likely range {rate.lo}–{rate.hi}%
             <Ref n={2} /> · {BAND_TEXT[rate.band]}
@@ -80,7 +80,7 @@ export function Fact({ label, value, note }: { label: string; value: ReactNode; 
     <div className="flex items-baseline justify-between gap-4 border-b border-rule py-2.5">
       <dt className="text-sm text-ink-2">{label}</dt>
       <dd className="tabular text-right">
-        <span className="font-serif text-xl font-semibold">{value}</span>
+        <span className="font-display text-xl font-semibold">{value}</span>
         {note ? <span className="note block">{note}</span> : null}
       </dd>
     </div>
@@ -93,7 +93,7 @@ export function ReliabilityLine({ r, what = "people" }: { r: Reliability; what?:
   return (
     <p className="note">
       Based on {BAND_TEXT[r.band!].replace("people", what)} with verified records
-      <Ref n={1} />. {r.verifiedPct}% verified{r.founderPct ? `, ${r.founderPct}% entered by the Exits team with consent` : ""}. Reliability: {level}.{" "}
+      <Ref n={1} />. {r.verifiedPct}% verified{r.founderPct ? `, ${r.founderPct}% entered by the Aheadways team with consent` : ""}. Reliability: {level}.{" "}
       <Link href="/privacy#method">How this is calculated</Link>
     </p>
   );

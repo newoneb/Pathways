@@ -140,6 +140,7 @@ export const profiles = pgTable("profiles", {
   isSynthetic: boolean("is_synthetic").notNull().default(false), // Phase 3 fixtures; excluded in production
   verifiedAt: ts("verified_at"), // set when this submission's magic link is clicked (D-014)
   referral: text("referral"), // club invite attribution (F7), e.g. "school:uchicago"
+  via: text("via"), // first tagged link that brought this person (D-072), e.g. "qr", "club"; admin counts only
   createdAt: ts("created_at").notNull().defaultNow(),
   // Provenance (D-040): who entered it and how sure we are. Founder-entered rows always have a consent record.
   source: text("source").notNull().default("self"), // self | founder | csv

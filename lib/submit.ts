@@ -48,6 +48,8 @@ export type SubmissionInput = {
   positions: PositionInput[];
   attempts: AttemptInput[];
   referral?: string | null;
+  /** First tagged link that brought this person (D-072); set by the submit route from its cookie, never from the form. */
+  via?: string | null;
   offers?: OfferInput[]; // D-040: offers received, accepted and declined, with reasons from a fixed list
   originalTrackId?: number | null; // what they aimed for when they started college
   remindersOptIn?: boolean; // opt-in: a yearly email asking how things are going
@@ -330,6 +332,7 @@ export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Da
         gpaBand: v.gpaBand as never,
         interests: v.interests,
         referral: v.referral ?? null,
+        via: v.via ?? null,
         source: entry.source,
         provenance: entry.provenance,
         reviewStatus: entry.reviewStatus,

@@ -133,7 +133,7 @@ test("the verification link marks the submission verified", async ({ page, reque
   expect((await request.get(legacy)).ok()).toBeTruthy();
   expect((await request.get(devLink)).ok()).toBeTruthy();
   await page.goto(devLink);
-  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await page.getByRole("button", { name: "Sign in to Aheadways" }).click();
   await expect(page.getByTestId("verified-banner")).toBeVisible();
   await expect(page.getByText("1 (1 verified)")).toBeVisible();
 });
@@ -151,7 +151,7 @@ test("a signed-in person fixes and removes parts of their own path", async ({ pa
   });
   const { devLink } = await res.json();
   await page.goto(devLink);
-  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await page.getByRole("button", { name: "Sign in to Aheadways" }).click();
   await page.getByRole("link", { name: "Edit or add to my path" }).click();
   await expect(page).toHaveURL(/\/account\/path/);
 
@@ -213,7 +213,7 @@ test("a signed-in student tracks applications in one tap and shares a Wrapped ca
   await page.getByLabel("Email").fill(`tracker-${Date.now()}@uchicago.edu`);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.getByRole("link", { name: "Dev sign-in link" }).click();
-  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await page.getByRole("button", { name: "Sign in to Aheadways" }).click();
   await expect(page).toHaveURL(/\/account/);
   await page.goto("/tracker");
 
@@ -267,7 +267,7 @@ test("a student tracks a firm from the live board, turns on alerts, and starts a
   await page.getByLabel("Email").fill(`board-${Date.now()}@uchicago.edu`);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.getByRole("link", { name: "Dev sign-in link" }).click();
-  await page.getByRole("button", { name: "Sign in to Exits" }).click();
+  await page.getByRole("button", { name: "Sign in to Aheadways" }).click();
   await expect(page).toHaveURL(/\/live/);
 
   const again = page.getByTestId("board-row").filter({ hasText: "Evercore" });
@@ -290,7 +290,7 @@ test("a student tracks a firm from the live board, turns on alerts, and starts a
   await expect(page.getByRole("status")).toContainText("Your page is live");
   await expect(page.getByText(/Fewer than five members/)).toBeVisible();
   const invite = await page.locator("input[readonly]").first().inputValue();
-  expect(invite).toMatch(/\/c\/[a-z0-9]{8}$/);
+  expect(invite).toMatch(/\/c\/[a-z0-9]{8}\?via=club$/); // tagged for the milestones page (D-072)
 
   // Typing the same club again offers the existing page instead of a second one (D-069).
   await page.goto("/clubs/new");
@@ -335,4 +335,12 @@ test("a Plan B report is shareable as an image, and the decision question takes 
   await page.getByLabel(/What will you do differently/).fill("Applying to corporate development roles as well");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/Thank you/)).toBeVisible();
+});
+
+test("a tagged link leaves only its tag, and the first tag stays (D-072)", async ({ page, context }) => {
+  await page.goto("/plan-b?via=qr");
+  const tag = async () => (await context.cookies()).find((c) => c.name === "exits_via")?.value;
+  expect(await tag()).toBe("qr");
+  await page.goto("/?via=reddit");
+  expect(await tag()).toBe("qr");
 });

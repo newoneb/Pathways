@@ -6,8 +6,11 @@ import type { Db } from "./db";
 import { feedbackSummary } from "./feedback";
 import { rowsOf } from "./db";
 import { K_MIN } from "./privacy";
+import { PLAYS } from "./via";
 
 export type Milestone = { key: string; label: string; value: number; target: number; unit: "count" | "pct"; detail: string };
+/** Verified contributors by the tagged link that first brought them (D-072). `tag` is null for no tag. */
+export type Source = { tag: string | null; label: string; total: number; thisWeek: number };
 
 /** Monday 00:00 UTC of the week containing `d`. */
 export function weekStart(d: Date): Date {
@@ -61,6 +64,12 @@ export async function milestones(db: Db, now = new Date()) {
   );
 
   const fb = await feedbackSummary(db, 30);
+
+  // Where contributors came from (D-072): verified self-added paths by their first tagged link.
+  const sources: Source[] = rowsOf<{ tag: string | null; total: number; week: number }>(
+    await db.execute(sql`select via as tag, count(*)::int as total, (count(*) filter (where created_at >= ${thisWeek.toISOString()}))::int as week
+      from profiles where source = 'self' and verified_at is not null group by via order by count(*) desc, via`),
+  ).map((r) => ({ tag: r.tag, label: r.tag ? (PLAYS[r.tag] ?? r.tag) : "No tag (typed the address, or an untagged link)", total: Number(r.total), thisWeek: Number(r.week) }));
   const [{ n: newThisWeek }] = await db.select({ n: count() }).from(t.profiles).where(and(verifiedSelf, gte(t.profiles.createdAt, thisWeek), lt(t.profiles.createdAt, now)));
 
   const list: Milestone[] = [
@@ -71,5 +80,5 @@ export async function milestones(db: Db, now = new Date()) {
     { key: "organic", label: "Organic or referred sign-ups", value: organicPct, target: 40, unit: "pct", detail: `Of all paths (verified contributors plus the ${Number(founderPaths)} you entered or imported), the share people added themselves. ${Number(referred)} came through a school, club or personal invite link.` },
     { key: "communities", label: "University communities", value: schools.length, target: 3, unit: "count", detail: schools.length ? `Schools with five or more verified contributors: ${schools.map((s) => `${s.name} (${s.n})`).join(", ")}.` : "No school has five verified contributors yet." },
   ];
-  return { list, clubs, feedback: fb };
+  return { list, clubs, feedback: fb, sources };
 }

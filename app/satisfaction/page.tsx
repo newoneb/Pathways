@@ -1,4 +1,4 @@
-// The Exits Career Regret and Satisfaction Index (brief §5): public totals from private check-ins.
+// The Aheadways Career Regret and Satisfaction Index (brief §5): public totals from private check-ins.
 import Link from "next/link";
 import { BAND_TEXT, Ref } from "@/components/Distribution";
 import { PageHead } from "@/components/ExitsView";
@@ -58,7 +58,7 @@ export default async function SatisfactionPage({ searchParams }: { searchParams:
   return (
     <div>
       <PageHead title="Would they choose it again?">
-        <p className="standfirst mt-4">The Exits Satisfaction Index: what people say, privately and over time, about the paths they took. Expectations against reality, work-life balance, pay and whether they plan to leave.</p>
+        <p className="standfirst mt-4">The Aheadways Satisfaction Index: what people say, privately and over time, about the paths they took. Expectations against reality, work-life balance, pay and whether they plan to leave.</p>
       </PageHead>
       <div className="mt-10 space-y-12">
         <DemoBanner show={cohort.demo} />

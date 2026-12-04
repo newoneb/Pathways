@@ -5,6 +5,7 @@ import { createCardAction, revokeCardAction } from "@/app/wrapped/actions";
 import { buildCard, FIELDS, type WrappedStats } from "@/lib/wrapped-card";
 import { CopyLink } from "./CopyLink";
 import { WrappedCard } from "./WrappedCard";
+import { withVia } from "@/lib/via";
 
 export function WrappedBuilder({ stats, site, cards }: { stats: WrappedStats; site: string; cards: { token: string; headline: string; createdAt: string }[] }) {
   const [fields, setFields] = useState<string[]>(FIELDS.filter(([, , on]) => on).map(([k]) => k));
@@ -13,7 +14,7 @@ export function WrappedBuilder({ stats, site, cards }: { stats: WrappedStats; si
   const [token, setToken] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const data = useMemo(() => buildCard(stats, fields, theme, headline), [stats, fields, theme, headline]);
-  const url = token ? `${site}/w/${token}` : null;
+  const url = token ? withVia(`${site}/w/${token}`, "wrapped") : null;
   const toggle = (k: string) => {
     setToken(null);
     setFields(fields.includes(k) ? fields.filter((x) => x !== k) : [...fields, k]);
@@ -48,7 +49,7 @@ export function WrappedBuilder({ stats, site, cards }: { stats: WrappedStats; si
         <div>
           <span className="label">Colours</span>
           <div className="flex gap-2">
-            {[["ink", "Ink"], ["green", "Green"], ["paper", "Paper"]].map(([k, l]) => (
+            {[["ink", "Evergreen"], ["green", "Growth"], ["paper", "Ivory"]].map(([k, l]) => (
               <button key={k} type="button" className="seg" aria-pressed={theme === k} onClick={() => { setTheme(k); setToken(null); }}>{l}</button>
             ))}
           </div>

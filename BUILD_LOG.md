@@ -147,3 +147,18 @@ All test contracts were checked against throwaway reference implementations in C
 | R3.36 | Clubs section on Your path: pick or add a club, matched to the club's page at your school; copy on account, club and create-club pages | PASS | L2 | D-070 |
 | R3.37 | Import finds student clubs, joins or starts their pages, never counts a club as a job or internship; re-upload adds clubs to people already imported and flags club items on their records | PASS | L3 | D-070; run against the 86-person exports Eli shared: 18 clubs found for 21 people (names never shown) |
 | R3.38 | Checks | PASS | L3 | 238 Vitest (6 new), 12 Playwright (1 extended) on PGlite and Postgres 16; screenshots of Your path and the import review with invented people |
+
+## Round 4: Aheadways brand (Eli's brand kit, Dec 4)
+
+| Task | What | Status | Level | Notes |
+|---|---|---|---|---|
+| R4.1 | Brand files: compact and wide lockups traced to SVG from the kit's PNGs, arrow redrawn exactly; favicon, icon, Apple icon, default link preview | PASS | L3 | D-071; traces within 1% of the originals |
+| R4.2 | Inter replaces Newsreader and Libre Franklin; Ivory, Evergreen, Charcoal, Muted and Growth tokens; greys retuned for Ivory; sentence-case table heads | PASS | L3 | D-071 |
+| R4.3 | Masthead wordmark (160 px on phones, sign-in in the menu row); Evergreen footer band with the primary line | PASS | L3 | |
+| R4.4 | The name in copy, titles, emails, cards and downloads; e2e sign-in button renamed | PASS | L3 | descriptive "exits" kept |
+| R4.5 | Card images on Evergreen with Inter inlined, wordmark and arrow; Wrapped themes recolored, stored keys kept | PASS | L3 | share, Wrapped and report routes |
+| R4.6 | Checks | PASS | L3 | 238 Vitest, 12 Playwright on PGlite (no schema change); typecheck; production build; screenshots at 1440 and 390 of home, careers, Plan B, Evercore, report, submit, live, privacy, explore; no errors, no sideways scroll |
+| R4.7 | Launch-play tags: `?via=` first-tag cookie, `profiles.via` (migration 0007), the site's own links tagged, "Where contributors came from" on the milestones page, privacy rule | PASS | L3 | D-072; upgrade from 0006 with data on PGlite |
+| R4.8 | Resend without `EMAIL_FROM` no longer sends as exits.fyi | PASS | L3 | D-072 |
+| R4.9 | Checks | PASS | L3 | 244 Vitest (6 new), 13 Playwright (1 new, 1 updated for the tagged club link) on PGlite; typecheck; production build; milestones page screenshotted signed in as an admin |
+| R4.10 | aheadways.com: `SITE_URL` in the README and the steps to put the site on the domain (Netlify DNS, or the records for external DNS) | PASS | L3 | README step 8 |

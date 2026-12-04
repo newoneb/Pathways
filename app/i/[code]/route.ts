@@ -8,5 +8,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
   const url = new URL(req.url);
   if (!/^[a-f0-9]{8}$/.test(code)) return NextResponse.redirect(new URL("/", url), 303);
   await countEvent(await getDb(), "invite_view");
-  return NextResponse.redirect(new URL(`/submit?ref=${encodeURIComponent(`invite:${code}`)}`, url), 303);
+  return NextResponse.redirect(new URL(`/submit?ref=${encodeURIComponent(`invite:${code}`)}&via=invite`, url), 303);
 }

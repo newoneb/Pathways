@@ -1,57 +1,65 @@
 @import "tailwindcss";
 
-/* The data desk: a financial newspaper's chart pages crossed with the league table (DESIGN.md). */
+/* Aheadways (D-071, DESIGN.md): the data desk set in the brand's Ivory, Evergreen and Inter. */
 @theme inline {
-  --color-paper: #fbfbf8;
-  --color-card: #ffffff;
-  --color-ink: #121416;
-  --color-ink-2: #4a4f57;
-  --color-rule: #d9d9d3;
-  --color-accent: #0d6b4e;
-  --color-accent-ink: #0a573f;
-  --color-accent-tint: #e8f2ed;
+  --color-paper: #f4f1e9; /* Ivory: background and negative space */
+  --color-card: #fcfbf7; /* fields and lifted surfaces */
+  --color-ink: #173d32; /* Evergreen: brand, headings, buttons, heavy rules */
+  --color-body: #202823; /* Charcoal: running text */
+  --color-ink-2: #52665c; /* Muted: secondary text (5.4:1 on Ivory) */
+  --color-rule: #d8d3c3; /* hairlines */
+  --color-line: #b8b3a2; /* field borders */
+  --color-line-strong: #8c8878; /* field borders on hover */
+  --color-accent: #173d32; /* verified data: bars, links, focus */
+  --color-accent-ink: #173d32;
+  --color-accent-tint: #e6edcb; /* highlighted rows, unlock notes: Growth on Ivory */
+  --color-accent-line: #b9c98b;
+  --color-growth: #c5df83; /* Growth: accents on Evergreen only (1.3:1 on Ivory) */
+  --color-on-ink-2: #c3c9c1; /* secondary text on Evergreen (7.1:1) */
   --color-census: #4b6283;
   --color-census-tint: #edf1f6;
   --color-alert: #a93a1c;
-  --color-alert-tint: #f8ebe6;
-  --font-serif: var(--font-newsreader), var(--font-newsreader-ext), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-franklin), var(--font-franklin-ext), "Helvetica Neue", Arial, sans-serif;
+  --color-alert-tint: #f6e6de;
+  --font-sans: var(--font-inter), var(--font-inter-ext), Arial, Helvetica, sans-serif;
+  --font-display: var(--font-inter), var(--font-inter-ext), Arial, Helvetica, sans-serif;
 }
 
 /* Element defaults live in the base layer so component classes and utilities can override them. */
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scrollbar-color: #b9bab3 var(--color-paper);
+    scrollbar-color: var(--color-line) var(--color-paper);
   }
 
   body {
     background: var(--color-paper);
-    color: var(--color-ink);
+    color: var(--color-body);
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.6;
     font-feature-settings: "kern";
-    caret-color: var(--color-accent);
+    caret-color: var(--color-ink);
   }
 
   ::selection {
-    background: #cfe5da;
+    background: #d9e6ae;
     color: var(--color-ink);
   }
 
   h1,
   h2 {
-    font-family: var(--font-serif);
-    font-weight: 600;
-    letter-spacing: -0.012em;
-    line-height: 1.12;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    line-height: 1.1;
+    color: var(--color-ink);
     text-wrap: balance;
   }
 
   h3 {
     font-family: var(--font-sans);
     font-weight: 600;
+    color: var(--color-ink);
     text-wrap: balance;
   }
 
@@ -99,11 +107,11 @@
     }
   }
   .display {
-    font-family: var(--font-serif);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-weight: 750;
     font-size: clamp(2.5rem, 6vw, 4.25rem);
     line-height: 1.02;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.032em;
   }
   .headline {
     font-size: clamp(2rem, 4.5vw, 3rem);
@@ -155,20 +163,20 @@
     padding: 0.5rem 1.125rem;
     border-radius: 2px;
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-paper);
     font-weight: 600;
     font-size: 0.9375rem;
     text-decoration: none;
     transition: background-color 140ms ease-out, transform 140ms ease-out;
   }
   .btn:hover {
-    background: #2a2e33;
+    background: #0e2a22;
   }
   .btn:active {
     transform: translateY(1px);
   }
   .btn:disabled {
-    background: #9a9d9f;
+    background: #9aa59d;
     cursor: not-allowed;
   }
   .btn-quiet {
@@ -185,7 +193,7 @@
     width: 100%;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid #b9bab3;
+    border: 1px solid var(--color-line);
     border-radius: 2px;
     background: var(--color-card);
     color: var(--color-ink);
@@ -193,15 +201,15 @@
     transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
   }
   .field:hover {
-    border-color: #8d8f89;
+    border-color: var(--color-line-strong);
   }
   .field:focus {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px #cfe5da;
+    box-shadow: 0 0 0 3px #d9e6ae;
   }
   .field::placeholder {
-    color: #6b6f75;
+    color: #6b766d;
   }
   .label {
     display: block;
@@ -222,7 +230,7 @@
     transition: border-color 120ms ease-out, background-color 120ms ease-out;
   }
   .choice:hover {
-    border-color: #8d8f89;
+    border-color: var(--color-line-strong);
   }
   .choice:has(input:checked) {
     border-color: var(--color-accent);
@@ -238,7 +246,7 @@
     transition: border-color 120ms ease-out, background-color 120ms ease-out;
   }
   .toggle:hover {
-    border-color: #8d8f89;
+    border-color: var(--color-line-strong);
   }
   .toggle[aria-pressed="true"] {
     border-color: var(--color-accent);
@@ -285,17 +293,17 @@
     color: var(--color-census);
   }
   .chip-closed {
-    background: #ececea;
+    background: #e8e4d8;
     color: var(--color-ink-2);
   }
   .lock {
-    border: 1px solid #b7d4c6;
+    border: 1px solid var(--color-accent-line);
     background: var(--color-accent-tint);
     padding: 0.875rem 1rem;
     font-size: 0.9375rem;
   }
   .empty {
-    border: 1px dashed #b9bab3;
+    border: 1px dashed var(--color-line);
     padding: 1rem;
     font-size: 0.9375rem;
     color: var(--color-ink-2);
@@ -324,7 +332,7 @@
   }
   .tag-observed {
     color: var(--color-accent-ink);
-    border-color: #b7d4c6;
+    border-color: var(--color-accent-line);
     background: var(--color-accent-tint);
   }
   .tag-estimate {
@@ -343,8 +351,9 @@
     background: var(--color-alert-tint);
   }
   .figure {
-    font-family: var(--font-serif);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
     font-size: 2.5rem;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -380,10 +389,8 @@
     border-collapse: collapse;
   }
   .league th {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--color-ink-2);
     text-align: left;
     padding: 0 0 0.375rem;
@@ -404,7 +411,7 @@
     vertical-align: top;
   }
   .league tbody tr:hover td {
-    background: #f3f4ef;
+    background: #ece8dc;
   }
   .league .num {
     text-align: right;
@@ -418,7 +425,7 @@
   .bar {
     height: 6px;
     margin-top: 0.4rem;
-    background: #e9eae4;
+    background: #e2ddcf;
   }
   .bar > span {
     display: block;

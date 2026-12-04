@@ -130,7 +130,7 @@ export function twinsReport(cohort: Cohort, q: TwinsQuery, now = new Date()) {
     "People choose to contribute, so the cohort isn't a random sample of everyone with your background.",
     "Recent graduates can't have five-year outcomes yet, so the later horizons rest on older classes.",
     rel.status === "ok" && rel.verifiedPct < 100 ? `${100 - rel.verifiedPct}% of these records aren't verified yet; they count at a quarter weight.` : null,
-    rel.status === "ok" && rel.founderPct > 0 ? `${rel.founderPct}% were entered by the Exits team with the person's consent.` : null,
+    rel.status === "ok" && rel.founderPct > 0 ? `${rel.founderPct}% were entered by the Aheadways team with the person's consent.` : null,
   ].filter((x): x is string => Boolean(x));
 
   return { people: people.length, reliability: rel, matched: describe(q, cohort), horizons, ambition, trajectories, satisfaction, limitations, demo: cohort.demo };

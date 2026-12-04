@@ -225,7 +225,7 @@ function Conversations({ convs, apps, run, pending }: { convs: Conv[]; apps: App
       <h2 className="section-head !text-xl">
         Networking <span className="tabular font-sans text-base font-normal text-ink-2">{convs.length}</span>
       </h2>
-      <p className="text-sm text-ink-2">Log conversations, not names: Exits never stores who you talked to.</p>
+      <p className="text-sm text-ink-2">Log conversations, not names: Aheadways never stores who you talked to.</p>
       <form
         className="grid gap-3 sm:grid-cols-2 sm:items-end"
         onSubmit={(e) => {

@@ -8,7 +8,7 @@ import { currentUserId } from "@/lib/session";
 import { joinClubAction } from "@/app/clubs/actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Join your club on Exits", robots: { index: false } };
+export const metadata = { title: "Join your club on Aheadways", robots: { index: false } };
 
 export default async function InvitePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;

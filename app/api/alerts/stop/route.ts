@@ -8,5 +8,5 @@ export async function GET(req: Request) {
   const s = url.searchParams.get("s") ?? "";
   if (!/^[0-9a-f-]{36}$/.test(u) || !verifyAlertsStop(u, s)) return new Response("This link isn't valid.", { status: 400 });
   await stopAllAlerts(await getDb(), u);
-  return new Response("Done: you won't get firm alerts from Exits any more.", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
+  return new Response("Done: you won't get firm alerts from Aheadways any more.", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
 }

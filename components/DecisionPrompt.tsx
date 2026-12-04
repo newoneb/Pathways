@@ -49,7 +49,7 @@ export function DecisionPrompt({ page }: { page: string }) {
           {answer !== "no" ? (
             <label className="block">
               <span className="label">{answer === "changed" ? "What will you do differently? (optional)" : "What did it confirm? (optional)"}</span>
-              <textarea className="field" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="No names, please. Only the Exits team reads this." />
+              <textarea className="field" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="No names, please. Only the Aheadways team reads this." />
             </label>
           ) : null}
           <button className="btn" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send"}</button>

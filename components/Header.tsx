@@ -9,16 +9,19 @@ const SECTIONS = [
   { href: "/tracker", label: "My applications" },
 ];
 
+// The compact lockup (D-071): 160 px wide on phones, the brand's minimum for the wordmark. On phones the
+// sign-in link moves into the menu row so the wordmark and the main button share the first row.
 export async function Header() {
   const signedIn = Boolean(await currentUserId().catch(() => null));
+  const account = { href: signedIn ? "/account" : "/login", label: signedIn ? "Account" : "Sign in" };
   return (
     <header className="border-b border-ink bg-paper">
-      <nav className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-3 sm:py-4" aria-label="Main">
-        <Link href="/" className="mr-auto font-serif text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-ink no-underline">
-          Exits
+      <nav className="wrap flex flex-wrap items-center gap-x-4 gap-y-1 py-3 sm:gap-x-6 sm:py-4" aria-label="Main">
+        <Link href="/" className="mr-auto flex min-h-11 items-center no-underline">
+          <img src="/brand/aheadways-wordmark.svg" alt="Aheadways" width={160} height={28} className="h-7 w-auto sm:h-[1.875rem]" />
         </Link>
-        <Link href={signedIn ? "/account" : "/login"} className="text-[0.9375rem] text-ink-2 no-underline hover:text-ink lg:order-last">
-          {signedIn ? "Account" : "Sign in"}
+        <Link href={account.href} className="hidden text-[0.9375rem] text-ink-2 no-underline hover:text-ink sm:inline lg:order-last">
+          {account.label}
         </Link>
         <Link href="/submit" className="btn lg:order-last">
           Add your path
@@ -31,6 +34,11 @@ export async function Header() {
               </Link>
             </li>
           ))}
+          <li className="sm:hidden">
+            <Link href={account.href} className="flex min-h-11 items-center whitespace-nowrap px-2 text-ink-2 no-underline hover:text-ink">
+              {account.label}
+            </Link>
+          </li>
         </ul>
       </nav>
     </header>

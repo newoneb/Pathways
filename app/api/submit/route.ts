@@ -1,4 +1,5 @@
 // F1: accepts a submission, sends its verification link, unlocks full views for 30 days.
+import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import { sendMagicLink } from "@/lib/email";
 import { siteUrl } from "@/lib/env";
@@ -12,6 +13,7 @@ import { setUnlockCookie } from "@/lib/session";
 import { encodeShare } from "@/lib/share";
 import { saveSubmission, validateSubmission } from "@/lib/submit";
 import { magicLinkUrl } from "@/lib/verify";
+import { VIA_COOKIE, cleanVia } from "@/lib/via";
 
 export async function POST(req: Request) {
   const db = await getDb();
@@ -28,7 +30,9 @@ export async function POST(req: Request) {
   const v = validateSubmission(body, now);
   if (!v.ok) return Response.json({ ok: false, errors: v.errors }, { status: 400 });
 
-  const saved = await saveSubmission(db, v.value, { now, llm: defaultLlm() });
+  // The launch play that first brought this person, if they arrived through a tagged link (D-072).
+  const via = cleanVia((await cookies()).get(VIA_COOKIE)?.value);
+  const saved = await saveSubmission(db, { ...v.value, via }, { now, llm: defaultLlm() });
   const link = magicLinkUrl(siteUrl(), saved.token);
   const mail = await sendMagicLink(v.value.email, link, "submission");
   await setUnlockCookie();

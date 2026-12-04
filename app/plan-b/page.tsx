@@ -89,7 +89,7 @@ export default async function PlanBRadar({ searchParams }: { searchParams: Promi
                       <RateFigure small rate={a.offerRate} label={`Got an offer, of people with a similar GPA who tried ${a.name}`} />
                       <div className="border-t border-rule pt-3">
                         <p className="text-sm text-ink-2">Typical timing</p>
-                        <p className="mt-1 font-serif text-2xl font-semibold">{a.yearsBeforeGrad !== null ? (a.yearsBeforeGrad <= 0 ? "After graduating" : `${a.yearsBeforeGrad} ${a.yearsBeforeGrad === 1 ? "year" : "years"} before graduating`) : "Not enough data"}</p>
+                        <p className="mt-1 font-display text-2xl font-semibold">{a.yearsBeforeGrad !== null ? (a.yearsBeforeGrad <= 0 ? "After graduating" : `${a.yearsBeforeGrad} ${a.yearsBeforeGrad === 1 ? "year" : "years"} before graduating`) : "Not enough data"}</p>
                         <p className="note mt-1">Median recruiting year relative to graduation<Ref n={1} /></p>
                       </div>
                     </div>
@@ -152,7 +152,7 @@ export default async function PlanBRadar({ searchParams }: { searchParams: Promi
               <ul className="grid gap-x-8 sm:grid-cols-2">
                 {published.map((t) => (
                   <li key={t.slug} className="border-b border-rule">
-                    <Link href={`/plan-b/${t.slug}`} className="flex min-h-12 items-center font-serif text-lg font-semibold no-underline hover:text-accent-ink hover:underline">
+                    <Link href={`/plan-b/${t.slug}`} className="flex min-h-12 items-center font-display text-lg font-semibold no-underline hover:text-accent-ink hover:underline">
                       Didn&apos;t get {t.name}
                     </Link>
                   </li>

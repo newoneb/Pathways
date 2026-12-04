@@ -1,5 +1,6 @@
 // D-061 to D-065: named groups instead of "Other paths, combined", the shareable Plan B report,
 // the "did this change your plans?" answers, and the milestones page.
+import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as t from "../../db/schema";
 import type { Db } from "../../lib/db";
@@ -104,6 +105,17 @@ describe("milestones (D-065)", () => {
     expect(get("retention")).toBe(100);
     expect(get("organic")).toBe(100);
     expect(get("communities")).toBe(1);
+  });
+
+  it("breaks verified contributors down by the tagged link that first brought them (D-072)", async () => {
+    await missedIb(6, "university-of-chicago", "fpa-analyst", "google");
+    const ids = (await db.select({ id: t.profiles.id }).from(t.profiles).orderBy(t.profiles.id)).map((r) => r.id);
+    await db.update(t.profiles).set({ via: "club" }).where(inArray(t.profiles.id, ids.slice(0, 3)));
+    await db.update(t.profiles).set({ via: "qr" }).where(eq(t.profiles.id, ids[3]));
+    const m = await milestones(db, new Date("2026-12-03T12:00:00Z"));
+    expect(m.sources.map((x) => [x.tag, x.total])).toEqual([["club", 3], [null, 2], ["qr", 1]]);
+    expect(m.sources.find((x) => x.tag === "club")!.label).toBe("Club invite links");
+    expect(m.sources.find((x) => x.tag === null)!.label).toMatch(/^No tag/);
   });
 
   it("weeks start on Monday", () => {

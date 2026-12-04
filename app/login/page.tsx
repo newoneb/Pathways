@@ -8,7 +8,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="max-w-md">
       <PageHead title="Sign in">
-        <p className="standfirst mt-3">{why === "track" ? "Sign in to track firms and get an email when they open or are about to close." : why === "club" ? "Sign in to create your club's page." : "No passwords. Exits emails you a one-time link."}</p>
+        <p className="standfirst mt-3">{why === "track" ? "Sign in to track firms and get an email when they open or are about to close." : why === "club" ? "Sign in to create your club's page." : "No passwords. Aheadways emails you a one-time link."}</p>
       </PageHead>
       {error === "expired" ? (
         <p className="mt-6 border border-alert bg-alert-tint p-3 text-alert" role="alert">

@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { ANSWERS, type Answer } from "@/lib/feedback";
 import { milestones } from "@/lib/milestones";
 import { currentUserId } from "@/lib/session";
+import { AUTO_TAGS } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Milestones", robots: { index: false } };
@@ -14,7 +15,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 export default async function MilestonesAdmin() {
   const db = await getDb();
   if (!(await isAdmin(db, await currentUserId()))) return <AdminOnly />;
-  const { list, clubs, feedback } = await milestones(db);
+  const { list, clubs, feedback, sources } = await milestones(db);
   return (
     <div className="space-y-10">
       <AdminNav current="/admin/milestones" />
@@ -41,6 +42,37 @@ export default async function MilestonesAdmin() {
           );
         })}
       </ol>
+
+      <section className="space-y-3" data-testid="sources">
+        <h2 className="section-head">Where contributors came from</h2>
+        <p className="max-w-3xl text-ink-2">
+          Verified contributors by the tagged link that first brought them (a tag counts when the path is added within 30 days of the visit). To tag a link you post, add{" "}
+          <code>?via=</code> and a short word: <code>reddit</code>, <code>wso</code>, <code>qr</code>, <code>press</code>, <code>tiktok</code>,{" "}
+          <code>instagram</code>, <code>linkedin</code>, or one of your own. The site tags its own links ({AUTO_TAGS.join(", ")}).
+        </p>
+        {sources.length ? (
+          <table className="league max-w-3xl">
+            <thead>
+              <tr>
+                <th scope="col">First tagged link</th>
+                <th scope="col" className="num">Contributors</th>
+                <th scope="col" className="num">This week</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sources.map((s) => (
+                <tr key={s.tag ?? "none"}>
+                  <th scope="row">{s.label}{s.tag ? <span className="note"> ({s.tag})</span> : null}</th>
+                  <td className="num tabular">{fmt(s.total)}</td>
+                  <td className="num tabular">{fmt(s.thisWeek)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="empty">No verified contributors yet.</p>
+        )}
+      </section>
 
       <section className="space-y-3">
         <h2 className="section-head">Decisions people say changed</h2>

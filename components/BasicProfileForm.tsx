@@ -18,7 +18,7 @@ export function BasicProfileForm() {
       <label className="block"><span className="label">Degree</span><select name="degreeLevel" defaultValue="bachelors" className="field">{DEGREE_LEVELS.map((d) => <option key={d}>{d}</option>)}</select></label>
       <MajorInput name="major" value="" />
       <label className="block"><span className="label">GPA band</span><select name="gpa" defaultValue="3.4-3.69" className="field">{GPA_BANDS.map((g) => <option key={g} value={g}>{GPA_LABELS[g]}</option>)}</select></label>
-      <label className="choice sm:col-span-2"><input type="checkbox" name="attest" required className="size-4 accent-[#0d6b4e]" /> I&apos;m 18 or older, or enrolled in college. My tracker data may count, anonymously and only in totals, toward benchmarks for others.</label>
+      <label className="choice sm:col-span-2"><input type="checkbox" name="attest" required className="size-4 accent-ink" /> I&apos;m 18 or older, or enrolled in college. My tracker data may count, anonymously and only in totals, toward benchmarks for others.</label>
       <div className="sm:col-span-2"><button className="btn">Save and start tracking</button></div>
     </form>
   );

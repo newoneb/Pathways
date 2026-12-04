@@ -29,7 +29,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
       </PageHead>
       {hasPath ? (
         <p className="lock mt-8 max-w-2xl">
-          You already have a path on Exits. To add a new job, attempt or offer, <Link href="/account/path" className="font-semibold text-accent-ink underline">add to your path</Link> instead, so it stays one record.
+          You already have a path on Aheadways. To add a new job, attempt or offer, <Link href="/account/path" className="font-semibold text-accent-ink underline">add to your path</Link> instead, so it stays one record.
         </p>
       ) : null}
       <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,42rem)_19rem]">

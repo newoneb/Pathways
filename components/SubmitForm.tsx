@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Autocomplete, type Choice } from "./Autocomplete";
 import { MajorInput, TrackInput } from "./FreeFields";
 import { CIP2, COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, HOURS_BANDS, INTERESTS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OFFER_REASON_LABELS, OFFER_REASONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES } from "@/lib/taxonomy";
+import { withVia } from "@/lib/via";
 
 type Position = { org: Choice; group: Choice; role: Choice; startYear: string; endYear: string; compBand: string; satisfaction: string; hoursBand: string; cityId: string };
 type Offer = { org: Choice; decision: string; reasons: string[]; cycleYear: string; compBand: string; trackId: string };
@@ -152,7 +153,7 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
           </p>
         ) : null}
         {done.shareToken ? (
-          <Link href={`/share?d=${done.shareToken}`} className="btn">
+          <Link href={withVia(`/share?d=${done.shareToken}`, "share")} className="btn">
             See and share “People with my profile end up in…”
           </Link>
         ) : null}
@@ -342,17 +343,17 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
               <p className="text-ink-2">This adds what you entered to your existing path. Nothing else changes.</p>
             ) : admin ? (
               <>
-                <label className="choice"><input type="checkbox" checked={attest13} onChange={(e) => setAttest13(e.target.checked)} className="size-4 accent-[#0d6b4e]" /> The contributor agreed to share this with Exits, knowing it&apos;s only ever shown in totals.</label>
+                <label className="choice"><input type="checkbox" checked={attest13} onChange={(e) => setAttest13(e.target.checked)} className="size-4 accent-ink" /> The contributor agreed to share this with Aheadways, knowing it&apos;s only ever shown in totals.</label>
                 <label className="block"><span className="label">How and when they agreed (kept private, required)</span><input className={input} value={consentNote} onChange={(e) => setConsentNote(e.target.value)} placeholder="e.g. Agreed on a call, Dec 2026" /></label>
-                <label className="choice"><input type="checkbox" checked={attestAdult} onChange={(e) => setAttestAdult(e.target.checked)} className="size-4 accent-[#0d6b4e]" /> They are 18 or older, or enrolled in college.</label>
+                <label className="choice"><input type="checkbox" checked={attestAdult} onChange={(e) => setAttestAdult(e.target.checked)} className="size-4 accent-ink" /> They are 18 or older, or enrolled in college.</label>
                 <label className="block"><span className="label">How sure are we?</span><select className={input} value={provenance} onChange={(e) => setProvenance(e.target.value)}><option value="founder_entered">Founder-entered (told to us directly)</option><option value="evidence_verified">Evidence-verified (we saw proof, e.g. an offer letter)</option></select></label>
-                {email ? <label className="choice"><input type="checkbox" checked={reminders} onChange={(e) => setReminders(e.target.checked)} className="size-4 accent-[#0d6b4e]" /> They asked for a yearly reminder email to update their outcome.</label> : null}
+                {email ? <label className="choice"><input type="checkbox" checked={reminders} onChange={(e) => setReminders(e.target.checked)} className="size-4 accent-ink" /> They asked for a yearly reminder email to update their outcome.</label> : null}
               </>
             ) : (
               <>
-                <label className="choice"><input type="checkbox" checked={attest13} onChange={(e) => setAttest13(e.target.checked)} className="size-4 accent-[#0d6b4e]" /> I am at least 13 years old.</label>
-                <label className="choice"><input type="checkbox" checked={attestAdult} onChange={(e) => setAttestAdult(e.target.checked)} className="size-4 accent-[#0d6b4e]" /> I am 18 or older, or currently enrolled in college.</label>
-                <label className="choice"><input type="checkbox" checked={reminders} onChange={(e) => setReminders(e.target.checked)} className="size-4 accent-[#0d6b4e]" /> Optional: email me once a year to update how things are going. Unsubscribe any time.</label>
+                <label className="choice"><input type="checkbox" checked={attest13} onChange={(e) => setAttest13(e.target.checked)} className="size-4 accent-ink" /> I am at least 13 years old.</label>
+                <label className="choice"><input type="checkbox" checked={attestAdult} onChange={(e) => setAttestAdult(e.target.checked)} className="size-4 accent-ink" /> I am 18 or older, or currently enrolled in college.</label>
+                <label className="choice"><input type="checkbox" checked={reminders} onChange={(e) => setReminders(e.target.checked)} className="size-4 accent-ink" /> Optional: email me once a year to update how things are going. Unsubscribe any time.</label>
               </>
             )}
           </>

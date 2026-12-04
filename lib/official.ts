@@ -26,7 +26,7 @@ export function dataUserAgent(): string {
     // keep localhost
   }
   const contact = process.env.DATA_CONTACT_EMAIL ?? (fromEmail?.includes("@") ? fromEmail : `admin@${host}`);
-  return `Exits reference-data loader (${host}; ${contact})`;
+  return `Aheadways reference-data loader (${host}; ${contact})`;
 }
 
 export function defaultFetcher(timeoutMs = 180_000): Fetcher {

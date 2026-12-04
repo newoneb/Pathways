@@ -79,7 +79,7 @@ export function ClubForm({ action }: { action: (form: FormData) => void | Promis
             }}
           />
           {open && hits.length > 0 ? (
-            <ul id={listId} role="listbox" aria-label="Clubs already on Exits" className="absolute z-20 mt-1 max-h-72 w-full overflow-auto border border-ink bg-card shadow-[0_8px_24px_-8px_rgba(18,20,22,0.25)]">
+            <ul id={listId} role="listbox" aria-label="Clubs already on Aheadways" className="absolute z-20 mt-1 max-h-72 w-full overflow-auto border border-ink bg-card shadow-[0_8px_24px_-8px_rgba(18,20,22,0.25)]">
               {hits.map((c, i) => (
                 <li
                   key={c.id}

@@ -17,7 +17,7 @@ export function VerifyButton() {
         form.requestSubmit();
       }}
     >
-      {busy ? "Signing in…" : "Sign in to Exits"}
+      {busy ? "Signing in…" : "Sign in to Aheadways"}
     </button>
   );
 }

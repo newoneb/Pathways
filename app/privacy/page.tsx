@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/ExitsView";
 import { Tag, type TagKind } from "@/components/Insight";
 
-export const metadata = { title: "How we protect you", description: "The privacy rules every number on Exits follows, in plain English." };
+export const metadata = { title: "How we protect you", description: "The privacy rules every number on Aheadways follows, in plain English." };
 
 const NOTES: [string, string][] = [
   [
@@ -26,7 +26,7 @@ const LABELS: [TagKind, string, string][] = [
   ["self", "Self-reported", "Something people told us about themselves, like pay bands or satisfaction, that we can't check. Still only shown as totals of five or more."],
   ["estimate", "Statistical estimate", "A share with a likely range, calculated from observed data. The range shows how sure the number is."],
   ["ai", "AI suggestion", "Text written by an AI model from coarse inputs. It can be wrong, and it never supplies a number."],
-  ["guide", "General guide", "General advice that isn't drawn from Exits data."],
+  ["guide", "General guide", "General advice that isn't drawn from Aheadways data."],
   ["demo", "Demo data", "Generated test profiles used to try features. Only ever on test copies of the site, never the live one."],
 ];
 
@@ -34,9 +34,10 @@ const RULES: [string, string][] = [
   ["No individual paths, ever.", "No page shows a single person's path, offer, rejection or pay. Pages show aggregates only. The one exception is yours to make: a Recruiting Wrapped card shows only the numbers you tick, only if you create a link, and stops working the moment you take it down."],
   ["Bands, not details.", "GPA is stored only as a band, never the exact number. Jobs are stored by year. Your recruiting tracker keeps exact dates, but only you can see them; anything public (like when students applied) uses months, with the same five-person minimum. Nothing you type freely appears on a public page, and we never store the names of people you networked with."],
   ["Your data, your call.", "You can delete your account and everything attached to it (paths, tracker, check-ins, Wrapped cards) in one click from your account page. The numbers are recalculated right after."],
-  ["Consent for every record.", "Every path records how it was shared. Sometimes the Exits team enters a career history someone told us directly; that only happens with their agreement, which we record, and those records follow exactly the same rules. Reminder emails are opt-in and you can turn them off any time."],
+  ["Consent for every record.", "Every path records how it was shared. Sometimes the Aheadways team enters a career history someone told us directly; that only happens with their agreement, which we record, and those records follow exactly the same rules. Reminder emails are opt-in and you can turn them off any time."],
   ["Numbers change in batches.", "Public figures are rebuilt from an anonymous snapshot about once an hour, never the instant someone submits, so nobody can spot their friend by watching a number move."],
   ["AI, carefully.", "Plan B Radar can show suggestions written by an AI model. It only ever sees coarse inputs (your goal, result, GPA band, school group and interests), never your email, school name or history, and it never produces the numbers. Its text is always labeled."],
+  ["Which link brought you, and nothing more.", "Some links carry a short tag naming where they were posted, such as a club invite, a QR sticker or a shared report. If you arrive through one, a cookie keeps just that tag for 30 days, and if you add your path in that time, the tag is stored with it so we can count which outreach works. Opening a link from this site never tags you, and nothing else about your visit is recorded with it."],
   ["Age rules.", "Anyone can browse. Accounts require being 13 or older. Adding a path requires being 18 or older, or currently enrolled in college."],
   [
     "No scraping.",
@@ -49,7 +50,7 @@ export default function PrivacyPage() {
     <article>
       <PageHead title="How we protect you">
         <p className="standfirst mt-4">
-          Exits only works if you can trust it with what happened when Plan A didn&apos;t work out. These are the rules every number on this site follows. They&apos;re
+          Aheadways only works if you can trust it with what happened when Plan A didn&apos;t work out. These are the rules every number on this site follows. They&apos;re
           enforced in code and tested automatically.
         </p>
       </PageHead>
@@ -59,7 +60,7 @@ export default function PrivacyPage() {
         <ol className="mt-2">
           {NOTES.map(([title, body], i) => (
             <li key={title} id={`note-${i + 1}`} className="grid scroll-mt-6 grid-cols-[2rem_1fr] gap-x-3 border-b border-rule py-5 target:bg-accent-tint">
-              <span className="font-serif text-2xl font-semibold leading-none text-accent">{i + 1}</span>
+              <span className="font-display text-2xl font-semibold leading-none text-accent">{i + 1}</span>
               <div>
                 <h3 className="text-lg">{title}</h3>
                 <p className="mt-1 max-w-[65ch]">{body}</p>

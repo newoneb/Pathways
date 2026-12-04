@@ -12,6 +12,7 @@ import { siteUrl } from "@/lib/env";
 import { countEvent } from "@/lib/events";
 import { cardRows, loadPlanBReport, reportTracks } from "@/lib/report";
 import { loadCohort } from "@/lib/cohort";
+import { withVia } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ school: string; track: string }> };
@@ -74,7 +75,7 @@ export default async function ReportPage({ params }: Props) {
                   <li key={r.label}>
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="text-lg">{r.label}</span>
-                      <span className="tabular font-serif text-2xl font-semibold">{r.pct}%</span>
+                      <span className="tabular font-display text-2xl font-semibold">{r.pct}%</span>
                     </div>
                     <div className="mt-1.5 h-3 bg-rule" aria-hidden>
                       <div className="h-3 bg-accent" style={{ width: `${Math.max(2, r.pct)}%` }} />
@@ -89,7 +90,7 @@ export default async function ReportPage({ params }: Props) {
                   <Ref n={2} />. Groups such as “Finance” count destinations too rare to list on their own.
                 </p>
               ) : null}
-              <p className="mt-8 font-serif text-2xl">Your first choice doesn&apos;t have to be your final destination.</p>
+              <p className="mt-8 font-display text-2xl">Your first choice doesn&apos;t have to be your final destination.</p>
             </>
           ) : (
             <div className="empty mt-4">
@@ -118,7 +119,7 @@ export default async function ReportPage({ params }: Props) {
           </div>
         </div>
         <div className="space-y-6">
-          <CopyLink url={url} label="Copy link" />
+          <CopyLink url={withVia(url, "report")} label="Copy link" />
           {others.length ? (
             <nav aria-label="Other goals">
               <h3 className="border-t border-rule pt-3 text-base">Other goals{school ? ` at ${school.name}` : ""}</h3>

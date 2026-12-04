@@ -35,7 +35,7 @@ async function gmail(): Promise<Transport> {
 export async function sendEmail(mail: Mail): Promise<boolean> {
   try {
     if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
-      const from = process.env.EMAIL_FROM ?? `Exits <${process.env.GMAIL_USER}>`;
+      const from = process.env.EMAIL_FROM ?? `Aheadways <${process.env.GMAIL_USER}>`;
       await (await gmail()).sendMail({ from, ...mail });
       return true;
     }
@@ -44,7 +44,8 @@ export async function sendEmail(mail: Mail): Promise<boolean> {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "Exits <noreply@exits.fyi>", ...mail }),
+        // Without EMAIL_FROM, Resend's test sender (it only delivers to the Resend account's own address).
+        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "Aheadways <onboarding@resend.dev>", ...mail }),
         signal: AbortSignal.timeout(10_000),
       });
       return res.ok;
@@ -58,8 +59,8 @@ export async function sendEmail(mail: Mail): Promise<boolean> {
 }
 
 export async function sendMagicLink(to: string, link: string, purpose: "submission" | "login"): Promise<SendResult> {
-  const subject = purpose === "submission" ? "Verify your Exits submission" : "Your Exits sign-in link";
-  const text = `${purpose === "submission" ? "Thanks for adding your path. Verify your email so it counts fully (this also signs you in):" : "Sign in to Exits:"}\n\n${link}\n\nThis link expires in 30 minutes. If you didn't ask for it, ignore this email.\n\nExits never shows your email or your individual path to anyone.`;
+  const subject = purpose === "submission" ? "Verify your Aheadways submission" : "Your Aheadways sign-in link";
+  const text = `${purpose === "submission" ? "Thanks for adding your path. Verify your email so it counts fully (this also signs you in):" : "Sign in to Aheadways:"}\n\n${link}\n\nThis link expires in 30 minutes. If you didn't ask for it, ignore this email.\n\nAheadways never shows your email or your individual path to anyone.`;
   if (emailConfigured()) return { sent: await sendEmail({ to, subject, text }) };
   if (isProduction() && !e2eMode()) {
     console.warn("[email] no provider set: verification email not sent");

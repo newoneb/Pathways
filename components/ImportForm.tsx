@@ -14,7 +14,7 @@ export function ImportForm({ preview, commit, template }: { preview: (text: stri
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <a className="btn-quiet border border-rule no-underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`} download="exits-import-template.csv">
+        <a className="btn-quiet border border-rule no-underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`} download="aheadways-import-template.csv">
           Download the template
         </a>
         <label className="btn-quiet cursor-pointer border border-rule no-underline">

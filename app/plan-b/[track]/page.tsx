@@ -85,7 +85,7 @@ export default async function PlanBPage({ params, searchParams }: Props) {
           </section>
         </div>
         <aside className="space-y-4">
-          <h3 className="border-t-2 border-ink pt-3 text-base">Also on Exits</h3>
+          <h3 className="border-t-2 border-ink pt-3 text-base">Also on Aheadways</h3>
           <p>
             <Link href={`/how-to-become/${view.track.slug}`} className="font-semibold text-accent-ink underline">
               Every route people took into {view.track.name}

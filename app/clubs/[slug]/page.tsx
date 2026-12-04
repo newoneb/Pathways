@@ -8,6 +8,7 @@ import { loadCohort } from "@/lib/cohort";
 import { getDb } from "@/lib/db";
 import { siteUrl } from "@/lib/env";
 import { currentUserId, hasFullAccess } from "@/lib/session";
+import { withVia } from "@/lib/via";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
   const userId = await currentUserId().catch(() => null);
   const [member, members, cohort, full] = await Promise.all([isMember(db, userId, club.id), memberBand(db, club.id), loadCohort(db), hasFullAccess()]);
   const report = clubReport(cohort, club.id);
-  const invite = `${siteUrl()}/c/${club.inviteCode}`;
+  const invite = withVia(`${siteUrl()}/c/${club.inviteCode}`, "club");
   return (
     <div>
       <PageHead title={`${club.name}: placements`} dateline={[club.school ?? "Club", members ? `${BANDS[members]} members joined` : "Under 5 members joined so far"]}>

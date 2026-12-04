@@ -34,7 +34,7 @@ function Facts({ s }: { s: NodeSummary }) {
       {facts.map((f) => (
         <div key={f.k} className="flex items-baseline justify-between gap-4 border-b border-rule py-2.5">
           <dt className="text-sm text-ink-2">{f.k}</dt>
-          <dd className="tabular text-right font-serif text-xl font-semibold">
+          <dd className="tabular text-right font-display text-xl font-semibold">
             {f.v}
             {f.ref ? <Ref n={f.ref} /> : null}
           </dd>

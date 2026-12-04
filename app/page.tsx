@@ -9,7 +9,7 @@ import { directoryCounts, orgsByName, planBTracks, schoolLeaderboard, trackOptio
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Exits: see where people like you actually ended up",
+  title: "Aheadways: see where people like you actually ended up",
   description: "Real career outcomes from people with your background, experience and ambitions, including those whose original plans didn't work out.",
 };
 
@@ -53,7 +53,7 @@ export default async function Home() {
             Explore real career outcomes from people with your background, experience and ambitions, including those whose original plans didn&apos;t work out.
           </p>
           <p className="mt-6 max-w-2xl">
-            LinkedIn shows where people landed. Exits shows how they got there: what they tried for, what didn&apos;t work, what they chose instead, and whether they&apos;d do it again.
+            LinkedIn shows where people landed. Aheadways shows how they got there: what they tried for, what didn&apos;t work, what they chose instead, and whether they&apos;d do it again.
           </p>
           <div className="mt-8 max-w-2xl">
             <SearchBox />
@@ -78,9 +78,9 @@ export default async function Home() {
           {QUESTIONS.map(([q, a, href], i) => (
             <li key={href} className="border-b border-rule">
               <Link href={href} className="group grid grid-cols-[2rem_1fr] gap-x-3 py-5 no-underline">
-                <span className="tabular font-serif text-2xl font-semibold leading-none text-accent">{i + 1}</span>
+                <span className="tabular font-display text-2xl font-semibold leading-none text-accent">{i + 1}</span>
                 <span>
-                  <span className="block font-serif text-2xl font-semibold group-hover:text-accent-ink group-hover:underline">{q}</span>
+                  <span className="block font-display text-2xl font-semibold group-hover:text-accent-ink group-hover:underline">{q}</span>
                   <span className="mt-1 block text-ink-2">{a}</span>
                 </span>
               </Link>
@@ -99,7 +99,7 @@ export default async function Home() {
             .filter((s) => s.id !== "school")
             .map((s) => (
               <li key={s.id} className="border-t border-rule pt-3">
-                <Link href={`/careers#${s.id}`} className="font-serif text-xl font-semibold no-underline hover:text-accent-ink hover:underline">{s.name}</Link>
+                <Link href={`/careers#${s.id}`} className="font-display text-xl font-semibold no-underline hover:text-accent-ink hover:underline">{s.name}</Link>
                 <p className="mt-1 text-sm text-ink-2">{SECTOR_BLURBS[s.id]}</p>
                 <p className="mt-2 text-sm">
                   {s.paths.slice(0, 4).map((p, i) => (

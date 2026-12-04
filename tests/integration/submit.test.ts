@@ -121,3 +121,14 @@ describe("saveSubmission", () => {
     expect((await getExits(db, "evercore")).status).toBe("rolled_up"); // 14 + flagged one stays under 15
   });
 });
+
+describe("launch-play tags on new paths (D-072)", () => {
+  it("stores the tag the submit route passes, and never one sent with the form", async () => {
+    const v = validateSubmission({ ...good(), via: "qr" }, NOW);
+    if (!v.ok) throw new Error("expected a valid submission");
+    expect(v.value.via).toBeUndefined();
+    const r = await saveSubmission(db, { ...v.value, via: "club" }, { now: NOW });
+    const [p] = await db.select({ via: t.profiles.via }).from(t.profiles).where(eq(t.profiles.id, r.profileId));
+    expect(p.via).toBe("club");
+  });
+});

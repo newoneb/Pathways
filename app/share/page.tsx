@@ -32,15 +32,15 @@ export default async function SharePage({ searchParams }: Props) {
           <ol className="mt-6">
             {items.map((i, n) => (
               <li key={n} className="flex items-baseline justify-between gap-4 border-b border-rule py-3">
-                <span className="font-serif text-2xl font-semibold">{i.label}</span>
-                <span className="tabular font-serif text-3xl font-semibold text-accent">{i.pct}%</span>
+                <span className="font-display text-2xl font-semibold">{i.label}</span>
+                <span className="tabular font-display text-3xl font-semibold text-accent">{i.pct}%</span>
               </li>
             ))}
           </ol>
         ) : (
           <p className="empty mt-6">This share link is invalid or has expired.</p>
         )}
-        <p className="note mt-4">From Exits: aggregates of verified career paths, five people or more per figure.</p>
+        <p className="note mt-4">From Aheadways: aggregates of verified career paths, five people or more per figure.</p>
       </section>
       <Link href="/match" className="btn mt-8">
         See where people like you end up
