@@ -2,6 +2,7 @@
 // Editing your own path (D-053). Every action works only on the signed-in person's latest profile.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { addOwnClub, leaveClub } from "@/lib/clubs";
 import { getDb } from "@/lib/db";
 import { isRemovable, removeFromPath, updateAttempt, updateBasics, updateJobYears, updateOfferDecision, type EditResult } from "@/lib/path-edit";
 import { currentUserId } from "@/lib/session";
@@ -48,4 +49,22 @@ export async function removeAction(form: FormData) {
   const kind = str(form, "kind");
   const anchor = { position: "jobs", attempt: "attempts", offer: "offers", intention: "aims" }[kind] ?? "top";
   await run(async (u) => (isRemovable(kind) ? removeFromPath(db, u, kind, num(form, "id")) : { ok: false, error: "Can't remove that." }), anchor);
+}
+
+/** Adds a club to your path (D-070): one picked from the list, or a typed name at your school. */
+export async function addClubAction(form: FormData) {
+  const db = await getDb();
+  const picked = str(form, "clubId");
+  await run(async (u) => {
+    const r = await addOwnClub(db, u, { clubId: /^\d+$/.test(picked) ? Number(picked) : null, name: str(form, "name") });
+    return r.ok ? { ok: true } : r;
+  }, "clubs");
+}
+
+export async function removeClubAction(form: FormData) {
+  const db = await getDb();
+  await run(async (u) => {
+    await leaveClub(db, u, num(form, "club"));
+    return { ok: true };
+  }, "clubs");
 }

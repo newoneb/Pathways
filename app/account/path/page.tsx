@@ -1,15 +1,17 @@
 // Your path (brief §9, D-053): see everything you've added, fix mistakes, remove things, and add what's new.
 import Link from "next/link";
+import { ClubPicker } from "@/components/ClubPicker";
 import { PageHead } from "@/components/ExitsView";
 import { MajorInput } from "@/components/FreeFields";
 import { SchoolField } from "@/components/SchoolField";
 import { SubmitForm } from "@/components/SubmitForm";
+import { clubsOf } from "@/lib/clubs";
 import { getDb } from "@/lib/db";
 import { ownPath } from "@/lib/path-edit";
 import { cityOptions, trackOptions } from "@/lib/queries";
 import { currentUserId } from "@/lib/session";
 import { DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES, type GpaBand } from "@/lib/taxonomy";
-import { attemptAction, basicsAction, jobAction, offerAction, removeAction } from "./actions";
+import { addClubAction, attemptAction, basicsAction, jobAction, offerAction, removeAction, removeClubAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your path", robots: { index: false } };
@@ -52,7 +54,7 @@ export default async function YourPathPage({ searchParams }: { searchParams: Pro
       </div>
     );
   }
-  const tracks = await trackOptions(db);
+  const [tracks, clubs] = await Promise.all([trackOptions(db), clubsOf(db, userId)]);
   const p = path.profile;
   const year = new Date().getFullYear();
   return (
@@ -137,6 +139,29 @@ export default async function YourPathPage({ searchParams }: { searchParams: Pro
           ))}
         </ul>
         {path.offers.length ? null : <Empty>No offers recorded.</Empty>}
+      </section>
+
+      <section id="clubs" className="mt-12 scroll-mt-24">
+        <h2 className="section-head">Clubs</h2>
+        <p className="note mt-1">Each club&apos;s page shows where its members interned and started, with the same five-person rule as everything else. Nobody sees who&apos;s a member.</p>
+        <ul className="mt-2">
+          {clubs.map((c) => (
+            <li key={c.id} className="border-b border-rule py-3" data-testid="path-club">
+              <form action={removeClubAction} className="flex flex-wrap items-center gap-3">
+                <input type="hidden" name="club" value={c.id} />
+                <p className="min-w-0 flex-1">
+                  <Link href={`/clubs/${c.slug}`} className="font-medium no-underline hover:underline">{c.name}</Link>
+                  {c.school ? <span className="text-sm text-ink-2"> · {c.school}</span> : null}
+                </p>
+                <button className="btn-quiet !min-h-9 text-sm text-alert" aria-label={`Remove ${c.name}`}>Remove</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        {clubs.length ? null : <Empty>No clubs yet: student groups, funds, journals, teams, fraternities and sororities all count.</Empty>}
+        <div className="mt-4">
+          <ClubPicker action={addClubAction} schoolId={p.schoolId} schoolName={p.school} />
+        </div>
       </section>
 
       {path.intents.length ? (

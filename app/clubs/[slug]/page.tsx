@@ -45,7 +45,7 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
         pseo={null}
         club
       />
-      {!member ? <p className="note mt-6">Members get the invite link. Leading a different club? <Link href="/clubs/new" className="underline">Create its page</Link>.</p> : null}
+      {!member ? <p className="note mt-6">In {club.name}? <Link href="/account/path#clubs" className="underline">Add it to your path</Link> so your path counts here. Leading a different club? <Link href="/clubs/new" className="underline">Create its page</Link>.</p> : null}
     </div>
   );
 }

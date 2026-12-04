@@ -130,7 +130,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             ))}
           </ul>
         ) : null}
-        <p className="text-ink-2">Run a club? <Link href="/clubs/new" className="underline">Create its placements page</Link>: one invite link, and it fills in as members add their paths.</p>
+        <p className="text-ink-2"><Link href="/account/path#clubs" className="underline">Add the clubs you&apos;ve been in</Link> on your path. Run a club? <Link href="/clubs/new" className="underline">Create its placements page</Link>: one invite link, and it fills in as members add their paths.</p>
       </section>
 
       <section className="mt-12 space-y-3">

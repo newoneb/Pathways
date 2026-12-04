@@ -104,8 +104,9 @@ export function ClubForm({ action }: { action: (form: FormData) => void | Promis
         <div className="border border-ink p-4" role="status" data-testid="club-exists">
           <p>
             <strong className="font-semibold">{picked.name}</strong>
-            {picked.school ? ` (${picked.school})` : ""} already has a page. Ask a member for its invite link to join, or{" "}
-            <Link href={`/clubs/${picked.slug}`} className="font-semibold text-accent-ink underline">see the page</Link>.
+            {picked.school ? ` (${picked.school})` : ""} already has a page.{" "}
+            <Link href="/account/path#clubs" className="font-semibold text-accent-ink underline">Add it to your path</Link> to join, or{" "}
+            <Link href={`/clubs/${picked.slug}`} className="underline">see the page</Link>.
           </p>
           <button
             type="button"

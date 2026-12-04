@@ -1,8 +1,9 @@
 // Club placement pages (D-058). A club leader creates the club and shares an invite link; members join
 // (signed in) and their paths roll up into the club's page with the same rules as everything else: five or
 // more verified people per figure, no names, no list of members. Membership itself is never shown.
+// People can also add clubs from their path, and imported profiles bring their clubs along (D-070).
 import { randomBytes } from "node:crypto";
-import { and, count, eq, ilike, isNull } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull } from "drizzle-orm";
 import * as t from "../db/schema";
 import { groupReport } from "./campus";
 import type { Cohort } from "./cohort";
@@ -41,32 +42,102 @@ export async function searchClubs(db: Db, q: string, schoolId: number | null, li
   return rows.sort((a, b) => Number(b.schoolId === schoolId) - Number(a.schoolId === schoolId) || a.name.length - b.name.length).slice(0, limit);
 }
 
+/** "Tamid Group at the University of Chicago" → "TAMID Group": a club page shows the school separately (D-070). */
+export function cleanClubName(raw: string): string {
+  let n = raw.replace(/[\u200b\u200e\u200f]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+  // A trailing "at <school>" or "- <school>" only repeats the school.
+  n = n.replace(/\s+(at|@|[-–,])\s+(the\s+)?[^,]*(universit|college|institute of technology|\but\b|\buc\b)[^,]*$/i, "");
+  n = n.replace(/\btamid\b/gi, "TAMID").replace(/\buchicago\b/gi, "UChicago").replace(/\(([A-Za-z]{2,6})\)/g, (_, w: string) => `(${w.toUpperCase()})`);
+  return n.trim().slice(0, 80);
+}
+
+type ClubRef = { id: number; name: string; slug: string };
+
+async function schoolNameOf(db: Db, schoolId: number | null): Promise<string | null> {
+  if (!schoolId) return "";
+  const [s] = await db.select({ name: t.schools.name }).from(t.schools).where(eq(t.schools.id, schoolId));
+  return s ? s.name : null;
+}
+
+/** The club already on Exits under this name at this school, if any: case, filler words and the school's own name don't count. */
+export async function matchClub(db: Db, name: string, schoolId: number | null): Promise<ClubRef | null> {
+  const schoolName = (await schoolNameOf(db, schoolId)) ?? "";
+  const key = clubKey(name, schoolName);
+  if (!key) return null;
+  const sameSchool = await db.select({ id: t.clubs.id, name: t.clubs.name, slug: t.clubs.slug }).from(t.clubs).where(schoolId ? eq(t.clubs.schoolId, schoolId) : isNull(t.clubs.schoolId));
+  return sameSchool.find((c) => clubKey(c.name, schoolName) === key) ?? null;
+}
+
+async function insertClub(db: Db, name: string, schoolId: number | null, schoolName: string, createdBy: string | null): Promise<ClubRef | null> {
+  const base = slugify(schoolName ? `${name} ${schoolName}` : name).slice(0, 70) || "club";
+  for (let i = 0; i < 20; i++) {
+    const slug = i ? `${base}-${i + 1}` : base;
+    const [row] = await db.insert(t.clubs).values({ name, slug, schoolId, inviteCode: code(), createdBy }).onConflictDoNothing().returning({ id: t.clubs.id, name: t.clubs.name, slug: t.clubs.slug });
+    if (row) return row;
+  }
+  return null;
+}
+
 export async function createClub(db: Db, userId: string, name: string, schoolId: number | null): Promise<{ ok: true; slug: string } | { ok: false; error: string; existing?: string }> {
   const clean = name.trim().replace(/\s+/g, " ").slice(0, 80);
   if (clean.length < 2) return { ok: false, error: "Add the club's name." };
   const [mine] = await db.select({ n: count() }).from(t.clubs).where(eq(t.clubs.createdBy, userId));
   if (Number(mine.n) >= 5) return { ok: false, error: "You've created five clubs already." };
-  let schoolName = "";
-  if (schoolId) {
-    const [s] = await db.select({ name: t.schools.name }).from(t.schools).where(eq(t.schools.id, schoolId));
-    if (!s) return { ok: false, error: "Pick your school from the list." };
-    schoolName = s.name;
-  }
+  const schoolName = await schoolNameOf(db, schoolId);
+  if (schoolName === null) return { ok: false, error: "Pick your school from the list." };
   // One page per club: the same name at the same school is the existing club, not a new one.
-  const key = clubKey(clean, schoolName);
-  const sameSchool = await db.select({ name: t.clubs.name, slug: t.clubs.slug }).from(t.clubs).where(schoolId ? eq(t.clubs.schoolId, schoolId) : isNull(t.clubs.schoolId));
-  const dupe = sameSchool.find((c) => clubKey(c.name, schoolName) === key && key);
-  if (dupe) return { ok: false, error: `${dupe.name} already has a page. Ask a member for the invite link to join it.`, existing: dupe.slug };
-  const base = slugify(schoolName ? `${clean} ${schoolName}` : clean).slice(0, 70) || "club";
-  for (let i = 0; i < 20; i++) {
-    const slug = i ? `${base}-${i + 1}` : base;
-    const [row] = await db.insert(t.clubs).values({ name: clean, slug, schoolId, inviteCode: code(), createdBy: userId }).onConflictDoNothing().returning({ id: t.clubs.id, slug: t.clubs.slug });
-    if (row) {
-      await db.insert(t.clubMembers).values({ clubId: row.id, userId }).onConflictDoNothing();
-      return { ok: true, slug: row.slug };
+  const dupe = await matchClub(db, clean, schoolId);
+  if (dupe) return { ok: false, error: `${dupe.name} already has a page. Add it to your path to join it.`, existing: dupe.slug };
+  const row = await insertClub(db, clean, schoolId, schoolName, userId);
+  if (!row) return { ok: false, error: "Couldn't create the club. Try a different name." };
+  await db.insert(t.clubMembers).values({ clubId: row.id, userId }).onConflictDoNothing();
+  return { ok: true, slug: row.slug };
+}
+
+export const MAX_CLUBS = 20;
+
+/**
+ * Adds a club to someone's path (D-070): a club picked from the list, or a typed name, which joins the
+ * club already on Exits under that name at their school or else starts its page. `createdBy` is the
+ * person when they add it themselves (five new pages each, like /clubs/new) and null for an admin import.
+ */
+export async function addClubToPath(
+  db: Db,
+  userId: string,
+  pick: { clubId?: number | null; name?: string | null; schoolId: number | null },
+  opts: { createdBy: string | null },
+): Promise<{ ok: true; club: ClubRef; created: boolean } | { ok: false; error: string }> {
+  const [mine] = await db.select({ n: count() }).from(t.clubMembers).where(eq(t.clubMembers.userId, userId));
+  if (Number(mine.n) >= MAX_CLUBS) return { ok: false, error: `That's ${MAX_CLUBS} clubs already: remove one first.` };
+  let club: ClubRef | null = null;
+  let created = false;
+  if (pick.clubId) {
+    [club] = await db.select({ id: t.clubs.id, name: t.clubs.name, slug: t.clubs.slug }).from(t.clubs).where(eq(t.clubs.id, pick.clubId));
+    if (!club) return { ok: false, error: "That club isn't on Exits any more." };
+  } else {
+    const name = cleanClubName(pick.name ?? "");
+    if (name.length < 2) return { ok: false, error: "Add the club's name." };
+    const schoolName = await schoolNameOf(db, pick.schoolId);
+    if (schoolName === null) return { ok: false, error: "Pick your school first." };
+    club = await matchClub(db, name, pick.schoolId);
+    if (!club) {
+      if (opts.createdBy) {
+        const [made] = await db.select({ n: count() }).from(t.clubs).where(eq(t.clubs.createdBy, opts.createdBy));
+        if (Number(made.n) >= 5) return { ok: false, error: "You've started five club pages already: pick your club from the list." };
+      }
+      club = await insertClub(db, name, pick.schoolId, schoolName, opts.createdBy);
+      if (!club) return { ok: false, error: "Couldn't add that club. Try a different name." };
+      created = true;
     }
   }
-  return { ok: false, error: "Couldn't create the club. Try a different name." };
+  await db.insert(t.clubMembers).values({ clubId: club.id, userId }).onConflictDoNothing();
+  return { ok: true, club, created };
+}
+
+/** Adds a club from the person's own path page: a new name goes under the school on their latest path. */
+export async function addOwnClub(db: Db, userId: string, pick: { clubId: number | null; name: string }) {
+  const [p] = await db.select({ schoolId: t.profiles.schoolId }).from(t.profiles).where(eq(t.profiles.userId, userId)).orderBy(desc(t.profiles.createdAt)).limit(1);
+  return addClubToPath(db, userId, { ...pick, schoolId: p?.schoolId ?? null }, { createdBy: userId });
 }
 
 export async function clubByCode(db: Db, inviteCode: string) {
@@ -91,7 +162,13 @@ export async function leaveClub(db: Db, userId: string, clubId: number) {
 }
 
 export async function clubsOf(db: Db, userId: string) {
-  return db.select({ id: t.clubs.id, name: t.clubs.name, slug: t.clubs.slug, inviteCode: t.clubs.inviteCode, leader: t.clubs.createdBy }).from(t.clubMembers).innerJoin(t.clubs, eq(t.clubs.id, t.clubMembers.clubId)).where(eq(t.clubMembers.userId, userId)).orderBy(t.clubs.name);
+  return db
+    .select({ id: t.clubs.id, name: t.clubs.name, slug: t.clubs.slug, inviteCode: t.clubs.inviteCode, leader: t.clubs.createdBy, school: t.schools.name })
+    .from(t.clubMembers)
+    .innerJoin(t.clubs, eq(t.clubs.id, t.clubMembers.clubId))
+    .leftJoin(t.schools, eq(t.schools.id, t.clubs.schoolId))
+    .where(eq(t.clubMembers.userId, userId))
+    .orderBy(t.clubs.name);
 }
 
 export async function isMember(db: Db, userId: string | null, clubId: number): Promise<boolean> {

@@ -2,9 +2,12 @@
 // imported only for people who agreed. Names and profile URLs are shown to the admin during review and are
 // never stored. Full-time roles become positions; internships become successful recruiting attempts
 // (an IB summer analyst role means someone recruited for IB and got an offer); club and campus roles,
-// and anything before college, are left out unless the admin ticks them.
+// and anything before college, are left out unless the admin ticks them. Student clubs become club
+// memberships, matched to the club's page at their school or starting one; uploading the same export
+// again recognises people already imported and only adds their clubs (D-070).
 import * as t from "../db/schema";
-import { sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { addClubToPath, cleanClubName, clubKey, matchClub } from "./clubs";
 import type { Db } from "./db";
 import { majorToCip, placeholderEmail } from "./records";
 import { orgTypeFromIndustry } from "./roles";
@@ -17,15 +20,22 @@ type PdlExperience = { company: string | null; title: string | null; industry: s
 type PdlEducation = { school: string | null; degrees: string[]; majors: string[]; start_date: string | null; end_date: string | null };
 type PdlProfile = { name?: string; linkedin_url?: string; experience?: PdlExperience[]; education?: PdlEducation[] };
 
-export type ProposedJob = { i: number; org: string; title: string; start: number; end: number | null; kind: "job" | "internship" | "campus" | "program" | "before" | "side"; trackSlug: string | null; include: boolean; note: string; industry?: string | null };
+export type ProposedJob = { i: number; org: string; title: string; start: number; end: number | null; kind: "job" | "internship" | "campus" | "program" | "before" | "side"; trackSlug: string | null; include: boolean; note: string; industry?: string | null; club?: string | null };
+/** A student club found in someone's history, and the club's page at their school if it already has one. */
+export type ProposedClub = { name: string; roles: string[]; match: { id: number; name: string; slug: string } | null };
+/** Someone this export already brought in: the record, and anything on it that is really a club. */
+export type AlreadyImported = { profileId: number; clubItems: string[] };
 export type Proposed = {
   key: number; name: string; url: string | null; // admin review only, never stored
   schoolId: number | null; schoolLabel: string | null; schoolRaw: string | null;
   gradYear: number | null; degreeLevel: string; majorCip2: string | null; majorRaw: string | null; secondMajorCip2: string | null; majorsListed: string[];
   jobs: ProposedJob[]; warnings: string[];
+  clubs: ProposedClub[]; already: AlreadyImported | null;
 };
 // fields: the admin's choice of recruiting field for an internship, by job index (overrides the proposal).
-export type Decision = { key: number; consent: string; gpaBand: string; schoolId?: number | null; gradYear?: number | null; majorCip2?: string | null; secondMajorCip2?: string | null; degreeLevel?: string; include: number[]; fields?: Record<number, string> };
+// clubs: club names to add (from the proposal or typed by the admin). mode "clubs" only adds clubs to the record
+// this person was already imported as.
+export type Decision = { key: number; consent: string; gpaBand: string; schoolId?: number | null; gradYear?: number | null; majorCip2?: string | null; secondMajorCip2?: string | null; degreeLevel?: string; include: number[]; fields?: Record<number, string>; clubs?: string[]; mode?: "new" | "clubs"; profileId?: number };
 
 const year = (d: string | null | undefined) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
 /** "2025-06" → a month count, so "before college" can tell June from September. A bare year uses `month`. */
@@ -46,6 +56,75 @@ const PROGRAM = /participant|mentorship|scholar\b|online scholar|insight (day|we
 const SIDE_ROLE = /\b(volunteer|judge|juror|mentor|teaching assistant|tutor|ambassador|counsel?lor)\b/i;
 const CAMP_ORG = /\bcamp\b/i;
 const INTERN = /\b(intern|internship|extern|mba|summer analyst|summer associate|winter analyst|winter .* analyst|sophomore .* analyst|summer \d{4}|incoming \d{4}|trainee|student)\b/i;
+
+// Student clubs (D-070): groups known by name anywhere, or a club-type name tied to the person's campus. Research
+// centers, institutes, labs and companies at a university are jobs, not clubs.
+const CLUB_BRAND = /\btamid\b|gotham chi|fershman|yavneh of|pi beta phi|\bfraternity\b|\bsorority\b|\bhillel\b|\bchabad\b|aiesec|net impact|model (un|united nations)|student government|students'? union|mock trial|debate (team|society|union)|\bhues\b|uchicago bold/i;
+const CLUB_WORD = /\b(club|society|organi[sz]ation|association|group|fund|journal|review|magazine|consulting|council|union|league|chapter|ventures?|investments?)\b/i;
+const CAMPUS_WORD = /\b(undergraduate|student|students|campus|collegiate|uchicago)\b|universit|college|\bat (ut|uc)\b/i;
+const NOT_CLUB = /\b(institute|center|centre|lab|laboratory|school of|medicine|hospital|press|office|department|museum|library|project on|initiative|foundation|alumni|booth|kennedy school|athletics|living|housing)\b|\b(inc|llc|l\.?p|ltd|corp|co|company|partners|holdings|management|plc)\.?\s*$/i;
+const SCHOOL_FILLER = new Set(["university", "college", "of", "the", "at", "and", "institute", "technology", "state", "school", "community", "saint", "new"]);
+
+/** The club a role is held at, or null: "TAMID Group at the University of Chicago" → "TAMID Group". */
+export function clubOfRole(org: string, kind: ProposedJob["kind"], schoolLabel: string | null): string | null {
+  if (kind === "before" || kind === "side" || NOT_CLUB.test(org)) return null;
+  const schoolWords = (schoolLabel ?? "").toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !SCHOOL_FILLER.has(w));
+  const words = new Set(org.toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/));
+  const onCampus = CAMPUS_WORD.test(org) || schoolWords.some((w) => words.has(w));
+  if (CLUB_BRAND.test(org) || (CLUB_WORD.test(org) && (onCampus || kind === "campus"))) {
+    const name = cleanClubName(org);
+    return name.length >= 2 ? name : null;
+  }
+  return null;
+}
+
+/** Firm names compared loosely: "J.P. Morgan" and "JP Morgan Inc." are the same. */
+const orgKey = (n: string) =>
+  n.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter((w) => w && !["the", "inc", "llc", "lp", "ltd", "co", "corp", "corporation", "company", "group", "plc", "and"].includes(w)).join(" ");
+
+/**
+ * The record this person was already imported as, if one matches: same graduation year (and school, when known)
+ * and at least two of the same jobs or recruiting wins, or every item on a smaller record. Two equally good
+ * matches mean it can't tell, so none.
+ */
+async function findImported(db: Db, p: { schoolId: number | null; gradYear: number | null; jobs: (ProposedJob & { clubTrack?: string | null })[] }, trackIds: Map<string, number>): Promise<AlreadyImported | null> {
+  if (!p.gradYear) return null;
+  const candidates = await db
+    .select({ id: t.profiles.id })
+    .from(t.profiles)
+    .where(and(eq(t.profiles.source, "enrichment"), eq(t.profiles.gradYear, p.gradYear), p.schoolId ? eq(t.profiles.schoolId, p.schoolId) : undefined));
+  if (!candidates.length) return null;
+  const ids = candidates.map((c) => c.id);
+  const [pos, att] = await Promise.all([
+    db.select({ profileId: t.positions.profileId, start: t.positions.startYear, name: t.orgs.name, aliases: t.orgs.aliases }).from(t.positions).innerJoin(t.orgs, eq(t.orgs.id, t.positions.orgId)).where(inArray(t.positions.profileId, ids)),
+    db.select({ profileId: t.attempts.profileId, trackId: t.attempts.trackId, cycle: t.attempts.cycleYear }).from(t.attempts).where(inArray(t.attempts.profileId, ids)),
+  ]);
+  const jobKeys = new Set(p.jobs.map((j) => `${orgKey(j.org)}|${j.start}`));
+  const winKeys = new Set(
+    p.jobs.flatMap((j) => {
+      const id = trackIds.get(j.trackSlug ?? j.clubTrack ?? "");
+      return id ? [`${id}|${j.start - 1}`] : [];
+    }),
+  );
+  const scored = ids.map((id) => {
+    const ps = pos.filter((x) => x.profileId === id);
+    const as = att.filter((x) => x.profileId === id);
+    const hits = ps.filter((x) => [x.name, ...(x.aliases ?? [])].some((n) => jobKeys.has(`${orgKey(n)}|${x.start}`))).length + as.filter((x) => winKeys.has(`${x.trackId}|${x.cycle}`)).length;
+    return { id, hits, total: ps.length + as.length, ps, as };
+  });
+  const good = scored.filter((c) => c.hits >= 2 || (c.hits >= 1 && c.hits === c.total)).sort((a, b) => b.hits - a.hits);
+  if (!good.length || (good[1] && good[1].hits === good[0].hits)) return null;
+  const best = good[0];
+  // Club roles an earlier import counted as a job or a recruiting win.
+  const trackName = new Map([...trackIds].map(([slug, id]) => [id, slug.replace(/-/g, " ")]));
+  const clubItems: string[] = [];
+  for (const j of p.jobs.filter((x) => x.club)) {
+    if (best.ps.some((x) => [x.name, ...(x.aliases ?? [])].some((n) => orgKey(n) === orgKey(j.org)) && x.start === j.start)) clubItems.push(`"${j.title}" at ${j.org} is counted as a job`);
+    const win = j.clubTrack && trackIds.get(j.clubTrack);
+    if (win && best.as.some((x) => x.trackId === win && x.cycle === j.start - 1)) clubItems.push(`${j.org} is counted as a successful ${trackName.get(win)} attempt (${j.start - 1})`);
+  }
+  return { profileId: best.id, clubItems };
+}
 
 /** Which recruiting goal an internship title points to, if any. */
 export function trackOf(title: string, industry: string | null): string | null {
@@ -119,6 +198,8 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
     }
     return orgTrack.get(k)!;
   };
+  const trackIds = new Map((await db.select({ id: t.tracks.id, slug: t.tracks.slug }).from(t.tracks)).map((x) => [x.slug, x.id]));
+  const clubCache = new Map<string, ProposedClub["match"]>();
   const out: Proposed[] = [];
   for (const [key, p] of profiles.entries()) {
     const warnings: string[] = [];
@@ -169,7 +250,7 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
     const mainStart = ym(main?.start_date, 9) ?? (gradYear ? (gradYear - 4) * 12 + 8 : null) ?? ym(schoolEnd, 9);
     const collegeStartMonth = firstUniversity !== undefined && (mainStart === null || firstUniversity < mainStart) ? firstUniversity : mainStart;
 
-    const jobs: ProposedJob[] = [];
+    const jobs: (ProposedJob & { clubTrack?: string | null })[] = [];
     for (const [i, x] of (p.experience ?? []).filter((e) => e.company && e.title && year(e.start_date)).entries()) {
       jobs.push(await (async () => {
         const title = String(x.title);
@@ -198,6 +279,12 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
         // With the combined label, the firm's name is the next clue; otherwise venture capital, as before, flagged.
         const byName = /ventur|angel|seed|foundry|\bvc\b/i.test(org) ? "venture-capital" : /equity|buyout|secondar|credit/i.test(org) ? "private-equity" : "venture-capital";
         const trackSlug = eligible ? (trackOf(title, null) ?? (await trackOfOrg(org)) ?? trackOf(title, x.industry) ?? (guessed ? byName : null)) : null;
+        // A student club is a club membership, never a job or a recruiting win (D-070).
+        const club = clubOfRole(org, kind, school?.label ?? main?.school ?? null);
+        if (club) {
+          const clubTrack = trackSlug;
+          return { i, org, title: cleanTitle(title) || title, start: startYear, end: end !== null && end < startYear ? null : end, kind: "campus" as const, trackSlug: null, include: false, note: `Club: ${club}`, industry: x.industry ?? null, club, clubTrack };
+        }
         const include = kind === "job" || (kind === "internship" && trackSlug !== null);
         const note =
           kind === "job" ? "Job" :
@@ -208,7 +295,21 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
     }
     if (mba && main && mba !== main) warnings.push(`Also has an MBA (${mba.school}); this imports the bachelor's.`);
     if (!jobs.some((j) => j.include)) warnings.push("Nothing from college onward to import yet: tick something or skip them for now.");
-    out.push({ key, name: p.name ?? `Person ${key + 1}`, url: p.linkedin_url ?? null, schoolId: school?.id ?? null, schoolLabel: school?.label ?? null, schoolRaw: main?.school ?? null, gradYear, degreeLevel: "bachelors", majorCip2, majorRaw, secondMajorCip2, majorsListed: majors, jobs, warnings });
+    // One entry per club, whatever roles they held there, matched to the club's page at their school.
+    const clubs: ProposedClub[] = [];
+    for (const j of jobs.filter((x) => x.club)) {
+      const k = clubKey(j.club!, school?.label ?? "");
+      const same = clubs.find((c) => clubKey(c.name, school?.label ?? "") === k);
+      if (same) {
+        if (!same.roles.includes(j.title)) same.roles.push(j.title);
+        continue;
+      }
+      const ck = `${school?.id ?? 0}|${k}`;
+      if (!clubCache.has(ck)) clubCache.set(ck, await matchClub(db, j.club!, school?.id ?? null));
+      clubs.push({ name: j.club!, roles: [j.title], match: clubCache.get(ck)! });
+    }
+    const already = await findImported(db, { schoolId: school?.id ?? null, gradYear, jobs }, trackIds);
+    out.push({ key, name: p.name ?? `Person ${key + 1}`, url: p.linkedin_url ?? null, schoolId: school?.id ?? null, schoolLabel: school?.label ?? null, schoolRaw: main?.school ?? null, gradYear, degreeLevel: "bachelors", majorCip2, majorRaw, secondMajorCip2, majorsListed: majors, jobs: jobs.map(({ clubTrack: _c, ...j }) => j), warnings, clubs, already });
   }
   return out;
 }
@@ -217,10 +318,31 @@ export async function proposeImport(db: Db, text: string): Promise<Proposed[]> {
 export async function commitEnrichment(db: Db, text: string, decisions: Decision[], adminId: string, now = new Date()) {
   const proposals = await proposeImport(db, text);
   const tracks = new Map((await db.select({ id: t.tracks.id, slug: t.tracks.slug }).from(t.tracks)).map((x) => [x.slug, x.id]));
-  const results: { key: number; ok: boolean; profileId?: number; errors?: string[] }[] = [];
+  const results: { key: number; ok: boolean; profileId?: number; clubs?: number; errors?: string[] }[] = [];
+  // Club names are joined to the club's page at the person's school, or start one (no creator: an import isn't a leader).
+  const addClubs = async (userId: string, schoolId: number | null, names: string[]) => {
+    let n = 0;
+    for (const name of names) if ((await addClubToPath(db, userId, { name, schoolId }, { createdBy: null })).ok) n++;
+    return n;
+  };
   for (const d of decisions) {
     const p = proposals.find((x) => x.key === d.key);
     if (!p) continue;
+    const clubNames = [...new Set((d.clubs ?? []).map((c) => cleanClubName(String(c))).filter((c) => c.length >= 2))].slice(0, 20);
+    if (d.mode === "clubs") {
+      // Already imported: only their clubs are added, to the record the file matched (checked again here).
+      if (!p.already || p.already.profileId !== d.profileId) {
+        results.push({ key: d.key, ok: false, errors: ["They no longer match an imported record: import them as a new person instead."] });
+        continue;
+      }
+      if (!clubNames.length) {
+        results.push({ key: d.key, ok: false, errors: ["Tick at least one club to add."] });
+        continue;
+      }
+      const [rec] = await db.select({ userId: t.profiles.userId, schoolId: t.profiles.schoolId }).from(t.profiles).where(eq(t.profiles.id, p.already.profileId));
+      results.push({ key: d.key, ok: true, profileId: p.already.profileId, clubs: await addClubs(rec.userId, rec.schoolId, clubNames) });
+      continue;
+    }
     const errors: string[] = [];
     if ((d.consent ?? "").trim().length < 4) errors.push("Note how and when they agreed.");
     if (!(GPA_BANDS as readonly string[]).includes(d.gpaBand) && d.gpaBand !== "unknown") errors.push("Pick a GPA band, or \"Not known\".");
@@ -258,7 +380,7 @@ export async function commitEnrichment(db: Db, text: string, decisions: Decision
     const entry: EntryMeta = { source: "enrichment", provenance: "founder_entered", reviewStatus: "approved", enteredBy: adminId, consentEvidence: `${d.consent.trim().slice(0, 240)} · data: People Data Labs enrichment` };
     try {
       const saved = await saveSubmission(db, v.value, { now, entry });
-      results.push({ key: d.key, ok: true, profileId: saved.profileId });
+      results.push({ key: d.key, ok: true, profileId: saved.profileId, clubs: await addClubs(saved.userId, v.value.schoolId, clubNames) });
     } catch (err) {
       results.push({ key: d.key, ok: false, errors: [(err as Error).message] });
     }

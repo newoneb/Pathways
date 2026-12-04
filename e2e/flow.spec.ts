@@ -174,6 +174,22 @@ test("a signed-in person fixes and removes parts of their own path", async ({ pa
   await page.getByTestId("path-job").first().getByRole("button", { name: "Remove" }).click();
   await expect(page.getByTestId("path-job")).toHaveCount(0);
   await expect(page.getByText("No jobs yet.")).toBeVisible();
+
+  // Clubs (D-070): a new club by name starts its page; removing it and picking it from the list joins that page again.
+  const club = `Maroon Test Society ${Date.now()}`;
+  const picker = page.getByTestId("club-picker");
+  await picker.getByRole("combobox", { name: "Add a club" }).fill(club);
+  await page.getByRole("option", { name: new RegExp(`Add .${club}. as a new club`) }).click();
+  await picker.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByTestId("path-club").getByRole("link", { name: club })).toBeVisible();
+  await page.getByTestId("path-club").getByRole("button", { name: `Remove ${club}` }).click();
+  await expect(page.getByTestId("path-club")).toHaveCount(0);
+  await picker.getByRole("combobox", { name: "Add a club" }).fill(club.slice(0, 18));
+  await page.getByRole("option", { name: new RegExp(club) }).click();
+  await picker.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByTestId("path-club")).toHaveCount(1);
+  await page.goto("/account");
+  await expect(page.locator("#clubs").getByRole("link", { name: club })).toBeVisible();
 });
 
 test("typing fast never shows results for an older, shorter query", async ({ page }) => {
