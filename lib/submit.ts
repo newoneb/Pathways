@@ -300,7 +300,7 @@ async function writePathRows(tx: Db, profileId: number, v: Pick<SubmissionInput,
   return queued;
 }
 
-export type SaveResult = { userId: string; profileId: number; token: string; queued: number; flagged: boolean };
+export type SaveResult = { userId: string; profileId: number; token: string; code: string; queued: number; flagged: boolean };
 /** How a record entered Exits (D-040, D-043). Self-submissions use the defaults. */
 export type EntryMeta = { source: "self" | "founder" | "csv" | "enrichment"; provenance: "self_reported" | "founder_entered" | "evidence_verified"; reviewStatus: "approved" | "pending"; enteredBy: string | null; consentEvidence?: string | null };
 export const SELF_ENTRY: EntryMeta = { source: "self", provenance: "self_reported", reviewStatus: "approved", enteredBy: null };
@@ -353,9 +353,9 @@ export async function saveSubmission(db: Db, v: SubmissionInput, deps: { now: Da
     if (reasons.length) await tx.insert(t.moderationFlags).values({ targetType: "profile", targetId: String(profile.id), reason: reasons.join("; ") });
 
     // Issue the verification link for THIS submission (D-014). This also sets the email type.
-    if (isPlaceholderEmail(v.email)) return { userId: profile.userId, profileId: profile.id, token: "", queued, flagged: reasons.length > 0 };
-    const { userId, token } = await startEmailVerification(tx as unknown as Db, v.email, now, { profileId: profile.id });
-    return { userId, profileId: profile.id, token, queued, flagged: reasons.length > 0 };
+    if (isPlaceholderEmail(v.email)) return { userId: profile.userId, profileId: profile.id, token: "", code: "", queued, flagged: reasons.length > 0 };
+    const { userId, token, code } = await startEmailVerification(tx as unknown as Db, v.email, now, { profileId: profile.id });
+    return { userId, profileId: profile.id, token, code, queued, flagged: reasons.length > 0 };
   });
 }
 

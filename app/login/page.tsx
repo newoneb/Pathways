@@ -1,10 +1,18 @@
+import { redirect } from "next/navigation";
 import { PageHead } from "@/components/ExitsView";
 import { LoginForm } from "@/components/LoginForm";
+import { currentUserId } from "@/lib/session";
+import { safeNext } from "@/lib/verify";
 
 export const metadata = { title: "Sign in", robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string; why?: string }> }) {
   const { error, next, why } = await searchParams;
+  // Already signed in (from the email, in another tab): carry on instead of asking again (D-073).
+  if (await currentUserId().catch(() => null)) {
+    const dest = safeNext(next);
+    redirect(dest.startsWith("/account") ? "/account" : dest);
+  }
   return (
     <div className="max-w-md">
       <PageHead title="Sign in">

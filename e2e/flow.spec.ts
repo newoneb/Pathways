@@ -344,3 +344,30 @@ test("a tagged link leaves only its tag, and the first tag stays (D-072)", async
   await page.goto("/?via=reddit");
   expect(await tag()).toBe("qr");
 });
+
+test("the code from the sign-in email signs in the tab you asked from (D-073)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`code-${Date.now()}@uchicago.edu`);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  const code = (await page.getByTestId("dev-code").textContent())!.trim();
+  await page.getByTestId("code-input").fill(code);
+  await page.getByRole("button", { name: "Sign in here" }).click();
+  await page.waitForURL("**/account**");
+  await expect(page.locator("header").getByRole("link", { name: "Account" })).toBeVisible();
+});
+
+test("the tab you started in notices when the email link signs you in elsewhere (D-073)", async ({ page, context }) => {
+  await page.goto("/explore");
+  await expect(page.locator("header").getByRole("link", { name: "Sign in" })).toBeVisible();
+  const res = await context.request.post("/api/auth/start", { data: { email: `tabs-${Date.now()}@uchicago.edu` } });
+  const { devLink } = await res.json();
+  const other = await context.newPage();
+  await other.goto(devLink);
+  await other.getByRole("button", { name: "Sign in to Aheadways" }).click();
+  await other.waitForURL("**/account**");
+  // No reload in the first tab: the header updates on its own.
+  await expect(page.locator("header").getByRole("link", { name: "Account" })).toBeVisible();
+  // And asking to sign in again just carries on.
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/account$/);
+});

@@ -123,6 +123,9 @@ export const emailTokens = pgTable("email_tokens", {
   profileId: integer("profile_id").references(() => profiles.id, { onDelete: "cascade" }),
   expiresAt: ts("expires_at").notNull(),
   usedAt: ts("used_at"),
+  // The 6-digit code in the same email (D-073), for signing in on the browser that asked for it. HMAC only, never the code.
+  codeHash: text("code_hash"),
+  codeAttempts: integer("code_attempts").notNull().default(0),
 });
 
 export const profiles = pgTable("profiles", {

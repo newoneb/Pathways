@@ -162,3 +162,6 @@ All test contracts were checked against throwaway reference implementations in C
 | R4.8 | Resend without `EMAIL_FROM` no longer sends as exits.fyi | PASS | L3 | D-072 |
 | R4.9 | Checks | PASS | L3 | 244 Vitest (6 new), 13 Playwright (1 new, 1 updated for the tagged club link) on PGlite; typecheck; production build; milestones page screenshotted signed in as an admin |
 | R4.10 | aheadways.com: `SITE_URL` in the README and the steps to put the site on the domain (Netlify DNS, or the records for external DNS) | PASS | L3 | README step 8 |
+| R4.11 | The header's sign-in state stays right across tabs and page moves; `/login` sends signed-in people on | PASS | L3 | D-073; reproduced on a production build first |
+| R4.12 | A 6-digit code in every sign-in and verification email, typed on the page that asked; migration 0008 | PASS | L3 | D-073 |
+| R4.13 | Checks | PASS | L3 | 251 Vitest (7 new), 15 Playwright (2 new) on PGlite; typecheck; production build; the reported sequence re-run on a fresh server; 0008 applied to the dev database with its data |

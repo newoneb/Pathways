@@ -1,4 +1,4 @@
-// Sign-in: sends a magic link. Rate-limited per network and per email.
+// Sign-in: sends a magic link and its 6-digit code (D-073). Rate-limited per network and per email.
 import { startEmailVerification } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { sendMagicLink } from "@/lib/email";
@@ -18,9 +18,9 @@ export async function POST(req: Request) {
   const ipOk = (await rateLimit(db, `auth:${clientIp(req.headers)}`, 10, 3_600_000)).ok;
   const emailOk = (await rateLimit(db, `auth-email:${normalized}`, 3, 3_600_000)).ok;
   if (!ipOk || !emailOk) return Response.json({ ok: false, error: "Too many sign-in links requested. Try again in an hour." }, { status: 429 });
-  const { token } = await startEmailVerification(db, normalized, new Date());
+  const { token, code } = await startEmailVerification(db, normalized, new Date());
   // Back to where they were (the board, a club invite), when that is one of our own pages.
   const dest = safeNext(next);
-  const mail = await sendMagicLink(normalized, magicLinkUrl(siteUrl(), token, dest.startsWith("/account") ? undefined : dest), "login");
-  return Response.json({ ok: true, sent: mail.sent, devLink: mail.devLink });
+  const mail = await sendMagicLink(normalized, magicLinkUrl(siteUrl(), token, dest.startsWith("/account") ? undefined : dest), "login", code);
+  return Response.json({ ok: true, sent: mail.sent, devLink: mail.devLink, devCode: mail.devCode });
 }

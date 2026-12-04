@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { currentUserId } from "@/lib/session";
+import { AccountLink } from "./AccountLink";
 
 // Four places (D-060): what's happening now, everything to explore, your own applications, and your path.
 const SECTIONS = [
@@ -10,19 +11,19 @@ const SECTIONS = [
 ];
 
 // The compact lockup (D-071): 160 px wide on phones, the brand's minimum for the wordmark. On phones the
-// sign-in link moves into the menu row so the wordmark and the main button share the first row.
+// sign-in link moves into the menu row so the wordmark and the main button share the first row. The account
+// link keeps itself current across tabs (D-073).
 export async function Header() {
   const signedIn = Boolean(await currentUserId().catch(() => null));
-  const account = { href: signedIn ? "/account" : "/login", label: signedIn ? "Account" : "Sign in" };
   return (
     <header className="border-b border-ink bg-paper">
       <nav className="wrap flex flex-wrap items-center gap-x-4 gap-y-1 py-3 sm:gap-x-6 sm:py-4" aria-label="Main">
         <Link href="/" className="mr-auto flex min-h-11 items-center no-underline">
           <img src="/brand/aheadways-wordmark.svg" alt="Aheadways" width={160} height={28} className="h-7 w-auto sm:h-[1.875rem]" />
         </Link>
-        <Link href={account.href} className="hidden text-[0.9375rem] text-ink-2 no-underline hover:text-ink sm:inline lg:order-last">
-          {account.label}
-        </Link>
+        <span className="hidden sm:inline lg:order-last">
+          <AccountLink initial={signedIn} announce className="text-[0.9375rem] text-ink-2 no-underline hover:text-ink" />
+        </span>
         <Link href="/submit" className="btn lg:order-last">
           Add your path
         </Link>
@@ -35,9 +36,7 @@ export async function Header() {
             </li>
           ))}
           <li className="sm:hidden">
-            <Link href={account.href} className="flex min-h-11 items-center whitespace-nowrap px-2 text-ink-2 no-underline hover:text-ink">
-              {account.label}
-            </Link>
+            <AccountLink initial={signedIn} className="flex min-h-11 items-center whitespace-nowrap px-2 text-ink-2 no-underline hover:text-ink" />
           </li>
         </ul>
       </nav>

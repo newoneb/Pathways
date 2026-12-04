@@ -5,7 +5,7 @@
 // Callers always learn whether a message really went out, so the UI never claims an email was sent when it wasn't.
 import { e2eMode, isProduction } from "./env";
 
-export type SendResult = { sent: boolean; devLink?: string };
+export type SendResult = { sent: boolean; devLink?: string; devCode?: string };
 export type Mail = { to: string; subject: string; text: string };
 
 export function emailConfigured(): boolean {
@@ -58,14 +58,18 @@ export async function sendEmail(mail: Mail): Promise<boolean> {
   return false;
 }
 
-export async function sendMagicLink(to: string, link: string, purpose: "submission" | "login"): Promise<SendResult> {
-  const subject = purpose === "submission" ? "Verify your Aheadways submission" : "Your Aheadways sign-in link";
-  const text = `${purpose === "submission" ? "Thanks for adding your path. Verify your email so it counts fully (this also signs you in):" : "Sign in to Aheadways:"}\n\n${link}\n\nThis link expires in 30 minutes. If you didn't ask for it, ignore this email.\n\nAheadways never shows your email or your individual path to anyone.`;
+export async function sendMagicLink(to: string, link: string, purpose: "submission" | "login", code?: string): Promise<SendResult> {
+  // The code (D-073) is for the browser that asked: a mail app may open the link in its own browser, or
+  // on a phone when you asked on a laptop, and signing in there wouldn't sign you in where you started.
+  const subject = purpose === "submission" ? "Verify your Aheadways submission" : code ? `Your Aheadways sign-in code: ${code}` : "Your Aheadways sign-in link";
+  const intro = purpose === "submission" ? "Thanks for adding your path. Verify your email so it counts fully (this also signs you in):" : "Sign in to Aheadways:";
+  const codeLine = code ? `\n\nOr type this code on the page where you asked for the link: ${code}` : "";
+  const text = `${intro}\n\n${link}${codeLine}\n\n${code ? "The link and the code expire" : "This link expires"} in 30 minutes. If you didn't ask for it, ignore this email.\n\nAheadways never shows your email or your individual path to anyone.`;
   if (emailConfigured()) return { sent: await sendEmail({ to, subject, text }) };
   if (isProduction() && !e2eMode()) {
     console.warn("[email] no provider set: verification email not sent");
     return { sent: false };
   }
-  console.info(`[email:dev] to=${to} ${link}`);
-  return { sent: false, devLink: link };
+  console.info(`[email:dev] to=${to} ${link}${code ? ` code=${code}` : ""}`);
+  return { sent: false, devLink: link, devCode: code };
 }

@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   const via = cleanVia((await cookies()).get(VIA_COOKIE)?.value);
   const saved = await saveSubmission(db, { ...v.value, via }, { now, llm: defaultLlm() });
   const link = magicLinkUrl(siteUrl(), saved.token);
-  const mail = await sendMagicLink(v.value.email, link, "submission");
+  const mail = await sendMagicLink(v.value.email, link, "submission", saved.code);
   await setUnlockCookie();
   await countEvent(db, "submit_complete", now);
 
@@ -49,5 +49,5 @@ export async function POST(req: Request) {
   });
   const shareToken = match.status === "ok" && match.destinations.length ? encodeShare(match.destinations.slice(0, 3).map((d) => ({ label: roleNodeLabel(d.key), pct: d.pct }))) : null;
 
-  return Response.json({ ok: true, queued: saved.queued, emailSent: mail.sent, devLink: mail.devLink, shareToken });
+  return Response.json({ ok: true, queued: saved.queued, emailSent: mail.sent, devLink: mail.devLink, devCode: mail.devCode, shareToken });
 }

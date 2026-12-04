@@ -1,7 +1,7 @@
 // Email verification building blocks (spec F1, D-009).
 // Users prove an .edu or work address with a magic link. Only a SHA-256 hash of the link's
 // token is stored, so a database leak can't be replayed. Sessions are HMAC-signed cookies.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 export type EmailType = "edu" | "work" | "personal";
 
@@ -49,6 +49,25 @@ export function classifyEmail(email: string): EmailType {
 
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** Wrong guesses a code survives (D-073); after that only the link in the email works. */
+export const CODE_MAX_ATTEMPTS = 5;
+
+/** The 6-digit code in the same email as the link (D-073), uniformly random. */
+export function createSignInCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+/** Only an HMAC of the code is stored, keyed by the session secret and bound to its own token. */
+export function hashSignInCode(code: string, tokenHash: string, secret: string): string {
+  return createHmac("sha256", secret).update(`code.${tokenHash}.${code}`).digest("hex");
+}
+
+/** The six digits someone typed, ignoring spaces and dashes; null for anything else. */
+export function cleanSignInCode(raw: unknown): string | null {
+  const v = String(raw ?? "").replace(/[\s-]/g, "");
+  return /^\d{6}$/.test(v) ? v : null;
 }
 
 /** 32 random bytes (256 bits) as base64url: 43 characters, no padding. */

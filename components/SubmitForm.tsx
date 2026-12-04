@@ -7,11 +7,12 @@ import { Autocomplete, type Choice } from "./Autocomplete";
 import { MajorInput, TrackInput } from "./FreeFields";
 import { CIP2, COMP_BANDS, DEGREE_LEVELS, GPA_BANDS, GPA_LABELS, HOURS_BANDS, INTERESTS, OFFER_DECISION_LABELS, OFFER_DECISIONS, OFFER_REASON_LABELS, OFFER_REASONS, OUTCOME_LABELS, OUTCOMES, STAGE_LABELS, STAGES } from "@/lib/taxonomy";
 import { withVia } from "@/lib/via";
+import { CodeEntry } from "./CodeEntry";
 
 type Position = { org: Choice; group: Choice; role: Choice; startYear: string; endYear: string; compBand: string; satisfaction: string; hoursBand: string; cityId: string };
 type Offer = { org: Choice; decision: string; reasons: string[]; cycleYear: string; compBand: string; trackId: string };
 type Attempt = { trackId: string; cycleYear: string; stageReached: string; outcome: string; next: string };
-type Done = { devLink?: string; shareToken?: string | null; queued: number; emailSent: boolean; profileId?: number };
+type Done = { devLink?: string; devCode?: string; shareToken?: string | null; queued: number; emailSent: boolean; profileId?: number };
 
 const blankChoice = (): Choice => ({ id: null, label: "" });
 const blankPosition = (year: number): Position => ({ org: blankChoice(), group: blankChoice(), role: blankChoice(), startYear: String(year), endYear: "", compBand: "", satisfaction: "", hoursBand: "", cityId: "" });
@@ -147,6 +148,11 @@ export function SubmitForm({ tracks, initialSchool, referral, cities = [], mode 
           It&apos;ll appear in the numbers after the next hourly update.
         </p>
         {done.queued > 0 ? <p className="text-ink-2">We couldn&apos;t match {done.queued} name(s) to our list. A person will review them; nothing you typed appears publicly.</p> : null}
+        {done.emailSent || done.devCode ? (
+          <div className="max-w-md border-t border-rule pt-5">
+            <CodeEntry email={email} devCode={done.devCode} />
+          </div>
+        ) : null}
         {done.devLink ? (
           <p className="empty note">
             Dev mode (no email provider configured): <a href={done.devLink} className="underline" data-testid="dev-verify-link">verify link</a>
