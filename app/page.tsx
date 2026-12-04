@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SearchBox } from "@/components/SearchBox";
 import { TwinsForm } from "@/components/TwinsForm";
 import { board, currentCycle, daysUntil } from "@/lib/board";
+import { SECTOR_BLURBS, careerDirectory } from "@/lib/careers";
 import { getDb } from "@/lib/db";
 import { directoryCounts, orgsByName, planBTracks, schoolLeaderboard, trackOptions } from "@/lib/queries";
 
@@ -31,14 +32,16 @@ export default async function Home() {
   const db = await getDb();
   const cycle = currentCycle();
   const today = new Date().toISOString().slice(0, 10);
-  const [tracks, leaders, counts, firms, planB, live] = await Promise.all([
+  const [tracks, leaders, counts, firms, planB, live, sectors] = await Promise.all([
     trackOptions(db),
     schoolLeaderboard(db, 5),
     directoryCounts(db),
     orgsByName(db, FIRMS),
     planBTracks(db),
     board(db, cycle, { today }),
+    careerDirectory(db),
   ]);
+  const pathCount = sectors.reduce((n, x) => n + x.paths.length, 0);
   const openNow = live.filter((r) => r.postings.some((p) => p.status === "open"));
   const recruiting = (openNow.length ? openNow : live).slice(0, 6);
   return (
@@ -84,6 +87,32 @@ export default async function Home() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="careers">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="careers" className="section-head">{pathCount} career paths, not just finance</h2>
+          <Link href="/careers" className="text-sm font-semibold text-accent-ink underline">See them all</Link>
+        </div>
+        <ul className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+          {sectors
+            .filter((s) => s.id !== "school")
+            .map((s) => (
+              <li key={s.id} className="border-t border-rule pt-3">
+                <Link href={`/careers#${s.id}`} className="font-serif text-xl font-semibold no-underline hover:text-accent-ink hover:underline">{s.name}</Link>
+                <p className="mt-1 text-sm text-ink-2">{SECTOR_BLURBS[s.id]}</p>
+                <p className="mt-2 text-sm">
+                  {s.paths.slice(0, 4).map((p, i) => (
+                    <span key={p.slug}>
+                      {i ? " · " : ""}
+                      <Link href={`/twins?track=${p.id}`} className="underline decoration-rule underline-offset-2 hover:text-accent-ink">{p.name}</Link>
+                    </span>
+                  ))}
+                  {s.paths.length > 4 ? <span className="text-ink-2"> · +{s.paths.length - 4} more</span> : null}
+                </p>
+              </li>
+            ))}
+        </ul>
       </section>
 
       <div className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-4">

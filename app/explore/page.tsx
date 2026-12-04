@@ -9,6 +9,8 @@ export const metadata = {
 };
 
 const TOOLS: [string, string, string][] = [
+  ["/careers", "Every career path", "Real estate, medicine, law, consulting, economics, tech, policy, media and more, by industry."],
+  ["/live", "Who's hiring interns now", "Internships open now, found every hour from employers' job boards, with alerts when a firm opens."],
   ["/twins", "People like you", "Same kind of school, major, grades and goal: where they were one, three and five years later."],
   ["/plan-b", "If plan A doesn't work", "Where people went instead of banking, consulting, Big Tech or law school, and how it turned out."],
   ["/compare", "Compare offers", "Two employers, roles or industries side by side: what happened next, pay, hours and regret."],

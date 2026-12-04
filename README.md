@@ -90,6 +90,11 @@ curl -X POST -H "x-recompute-token: $RECOMPUTE_TOKEN" https://your-domain/api/re
 or press *Recompute now* on `/admin`, or run `DATABASE_URL=… npm run recompute` from your machine.
 Account deletion recomputes immediately, so a deleted path leaves the public numbers right away.
 
+**Hourly openings watcher.** `netlify/functions/watch.mts` runs at :15 past each hour and calls
+`POST /api/watch/run?step=list|boards|discover` with the same `RECOMPUTE_TOKEN`: the Pitt CSC & Simplify
+internship list, employers' public job boards (Greenhouse, Lever, Ashby, SmartRecruiters, Workable),
+then a search for more Greenhouse boards. Manage boards and run any step now at `/admin/sources` (D-068).
+
 ## What's in the directory
 
 Search, autocomplete and the submission form recognize firms and schools from four sources. None of
@@ -97,15 +102,17 @@ them adds exit data: "where people went" only ever comes from verified submissio
 
 | Source | What | How it loads |
 |---|---|---|
-| `db/seed/taxonomy.json` + `db/seed/firms.json` | ~1,200 hand-picked firms (banks, PE, hedge funds, VC, consulting, law, major employers), typed and aliased | every deploy (`db:seed`) |
+| `db/seed/taxonomy.json` + `db/seed/firms.json` | ~1,700 hand-picked firms across 23 kinds of employer (finance, real estate, consulting, accounting, law, health, tech, media, engineering, energy, government, nonprofits), typed and aliased | every deploy (`db:seed`) |
 | `db/seed/universities.json` | 10,255 universities in 200 countries, from Hipo's MIT-licensed list | every deploy (`db:seed`) |
 | SEC EDGAR | listed U.S. companies (NYSE, Nasdaq, Cboe) with industry from their SIC code; funds and SPACs skipped | deploy, monthly (`db:import`) |
 | FDIC BankFind | every active FDIC-insured bank | deploy, monthly |
 | NCES IPEDS | every active degree-granting U.S. college, with its federal OPEID and a selectivity tier from its admission rate | deploy, monthly |
+| CMS Hospital General Information | U.S. hospitals, as health-system employers (public domain) | deploy, monthly |
+| O*NET® 31.0 | occupations and job titles, used to place titles no rule recognizes (CC BY 4.0; credit in the footer) | deploy, monthly |
 
 Hand-picked entries always win: a list entry with the same name (or a known alias) only fills in its
 ticker, location or website. Refresh by hand with `DATABASE_URL=… npm run db:import -- --force`
-(optionally `--only=sec|fdic|ipeds`). SEC asks automated clients for a contact; set
+(optionally `--only=sec|fdic|ipeds|cms|onet`). SEC asks automated clients for a contact; set
 `DATA_CONTACT_EMAIL`, or it uses your `EMAIL_FROM` address. The College Scorecard importer
 (`npm run import:schools`) remains as a manual alternative to IPEDS.
 
@@ -145,6 +152,6 @@ components/   UI components (server-rendered charts, no chart library)
 lib/          privacy, scoring, paths, match, recompute, queries, auth, submit…
 db/           schema, migrations, seed data
 scripts/      migrate, seed, recompute, imports, e2e/dev preparation
-netlify/      the hourly scheduled function
+netlify/      scheduled functions: hourly recompute, daily reminders and alerts, hourly openings watcher
 tests/, e2e/  Vitest and Playwright suites
 ```

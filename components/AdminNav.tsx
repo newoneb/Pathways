@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const LINKS: [string, string][] = [["/admin", "Overview"], ["/admin/records", "Records"], ["/admin/entry", "New entry"], ["/admin/import", "CSV import"], ["/admin/enrichment", "Enrichment import"], ["/admin/postings", "Board postings"], ["/admin/milestones", "Milestones"]];
+const LINKS: [string, string][] = [["/admin", "Overview"], ["/admin/records", "Records"], ["/admin/entry", "New entry"], ["/admin/import", "CSV import"], ["/admin/enrichment", "Enrichment import"], ["/admin/postings", "Board postings"], ["/admin/sources", "Job boards"], ["/admin/milestones", "Milestones"]];
 
 export function AdminNav({ current }: { current: string }) {
   return (

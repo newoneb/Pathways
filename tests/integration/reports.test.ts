@@ -41,15 +41,15 @@ describe("Plan B page: rare destinations get a name (D-062)", () => {
 describe("Plan B report (D-063)", () => {
   it("falls back to similar schools until the school has five, then unlocks it", async () => {
     await missedIb(3, "university-of-chicago", "corporate-development-associate", "google");
-    await missedIb(4, "harvard-university", "management-consultant", "mckinsey");
+    await missedIb(2, "harvard-university", "assistant-brand-manager", "google");
     await missedIb(2, "harvard-university", "real-estate-analyst", "blackstone");
     await recompute(db);
     let view = await loadPlanBReport(db, "university-of-chicago", "investment-banking");
     if (view.status !== "ok") throw new Error("not found");
     expect(view.report.scope).toBe("tier");
     expect(view.report.unlocked).toBe(false);
-    // Corporate development (3) and consulting (4) are each under five, so they're shown together one level up.
-    expect(cardRows(view.report.instead).map((r) => r.label)).toEqual(["Consulting, corporate and advisory"]);
+    // Corporate development (3) and brand management (2) are each under five, so they're shown together one level up.
+    expect(cardRows(view.report.instead).map((r) => r.label)).toEqual(["Corporate roles"]);
 
     await missedIb(2, "university-of-chicago", "fpa-analyst", "google");
     await recompute(db);

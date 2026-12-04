@@ -32,26 +32,45 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   withdrew: "Withdrew",
 };
 
-export const ORG_TYPES = ["bank", "consulting", "pe", "hf", "vc", "corp", "startup", "gov", "nonprofit", "school", "other"] as const;
+// Kinds of employer (D-066 widened this well beyond finance). The order is the order forms list them in.
+export const ORG_TYPES = [
+  "bank", "asset_mgmt", "pe", "hf", "vc", "insurance", "real_estate", "consulting", "econ", "accounting", "law",
+  "health", "pharma", "tech", "startup", "media", "engineering", "energy", "corp", "gov", "nonprofit", "school", "other",
+] as const;
 export type OrgType = (typeof ORG_TYPES)[number];
 export const ORG_TYPE_LABELS: Record<OrgType, string> = {
   bank: "Bank",
-  consulting: "Consulting firm",
+  asset_mgmt: "Asset manager",
   pe: "Private equity firm",
   hf: "Hedge fund / trading firm",
   vc: "Venture capital firm",
-  corp: "Company",
+  insurance: "Insurance company",
+  real_estate: "Real estate firm",
+  consulting: "Consulting firm",
+  econ: "Economic consulting firm",
+  accounting: "Accounting firm",
+  law: "Law firm",
+  health: "Hospital or health system",
+  pharma: "Pharma, biotech or medtech company",
+  tech: "Tech company",
   startup: "Startup",
+  media: "Media, entertainment or sports",
+  engineering: "Engineering or architecture firm",
+  energy: "Energy company",
+  corp: "Company",
   gov: "Government",
   nonprofit: "Nonprofit",
-  school: "Graduate school",
+  school: "School or university",
   other: "Other",
 };
 
 /** Fixed interest list (spec §13: interests[] from a fixed list). */
 export const ORG_TYPE_PLURALS: Record<OrgType, string> = {
-  bank: "Banks", consulting: "Consulting firms", pe: "Private equity firms", hf: "Hedge funds and trading firms", vc: "Venture capital firms", corp: "Companies",
-  startup: "Startups", gov: "Government", nonprofit: "Nonprofits", school: "Graduate schools", other: "Other employers",
+  bank: "Banks", asset_mgmt: "Asset managers", pe: "Private equity firms", hf: "Hedge funds and trading firms", vc: "Venture capital firms",
+  insurance: "Insurance companies", real_estate: "Real estate firms", consulting: "Consulting firms", econ: "Economic consulting firms",
+  accounting: "Accounting firms", law: "Law firms", health: "Hospitals and health systems", pharma: "Pharma, biotech and medtech companies",
+  tech: "Tech companies", startup: "Startups", media: "Media, entertainment and sports companies", engineering: "Engineering and architecture firms",
+  energy: "Energy companies", corp: "Companies", gov: "Government", nonprofit: "Nonprofits", school: "Schools and universities", other: "Other employers",
 };
 
 export const INTERESTS = [

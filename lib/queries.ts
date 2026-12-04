@@ -316,6 +316,7 @@ export async function sitemapEntries(db: Db): Promise<string[]> {
   });
   return [
     "/",
+    "/careers",
     "/live",
     "/explore",
     "/twins",

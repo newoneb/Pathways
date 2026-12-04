@@ -3,7 +3,7 @@
 //  - what students tracked: per firm, cycle and stage, how many signed-in people reached it and in which
 //    month. Built by recompute into stage_facts with no user ids; a figure appears only at K_MIN people,
 //    and dates are shown by month (Eli's rule: exact dates private, months public).
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import * as t from "../db/schema";
 import { findOrAddOrg } from "./auto-match";
 import type { Db } from "./db";
@@ -83,7 +83,23 @@ export type BoardRow = {
   stages: BoardStage[];
 };
 
-const TYPE_TRACK: Record<string, string> = { bank: "investment-banking", pe: "private-equity", vc: "venture-capital", hf: "hedge-funds", consulting: "management-consulting" };
+/** Filters on the board (D-068): each covers several career paths and the employer kinds that hire for them. */
+export const BOARD_FIELDS: { key: string; label: string; tracks: string[]; types: string[] }[] = [
+  { key: "", label: "All", tracks: [], types: [] },
+  { key: "banking", label: "Banking", tracks: ["investment-banking", "sales-trading", "commercial-banking", "equity-research", "restructuring-advisory"], types: ["bank"] },
+  { key: "investing", label: "Investing", tracks: ["private-equity", "growth-equity", "venture-capital", "hedge-funds", "asset-management", "private-credit", "family-office", "wealth-management"], types: ["pe", "vc", "hf", "asset_mgmt"] },
+  { key: "quant", label: "Quant", tracks: ["quant-trading", "quant-research"], types: [] },
+  { key: "consulting", label: "Consulting & accounting", tracks: ["management-consulting", "economic-consulting", "healthcare-consulting", "technology-consulting", "transaction-advisory", "accounting-audit", "tax"], types: ["consulting", "econ", "accounting"] },
+  { key: "business", label: "Business", tracks: ["corporate-finance", "corporate-development", "strategy-operations", "marketing", "brand-management", "supply-chain-operations", "hr-recruiting", "corporate-rotational-programs", "business-development", "tech-sales", "chief-of-staff", "actuarial-insurance", "insurance-underwriting", "risk-management"], types: ["corp", "insurance"] },
+  { key: "software", label: "Software", tracks: ["big-tech-swe", "cybersecurity"], types: ["tech", "startup"] },
+  { key: "data", label: "Data & AI", tracks: ["data-science", "machine-learning-ai", "data-analytics"], types: [] },
+  { key: "product", label: "Product & design", tracks: ["product-management", "product-design-ux", "graphic-design"], types: [] },
+  { key: "engineering", label: "Engineering & energy", tracks: ["electrical-engineering", "mechanical-aerospace-engineering", "civil-environmental-engineering", "chemical-engineering", "industrial-manufacturing-engineering", "architecture", "urban-planning", "energy-climate"], types: ["engineering", "energy"] },
+  { key: "realestate", label: "Real estate", tracks: ["real-estate", "real-estate-development", "real-estate-brokerage-leasing", "real-estate-asset-management"], types: ["real_estate"] },
+  { key: "health", label: "Health & science", tracks: ["med-school", "residency", "nursing", "public-health", "clinical-research", "healthcare-administration", "biotech-pharma", "scientific-research", "academic-research"], types: ["health", "pharma"] },
+  { key: "law", label: "Law & policy", tracks: ["big-law", "law-school", "judicial-clerkship", "public-interest-law", "compliance", "paralegal", "public-policy-government", "federal-reserve-central-banking", "capitol-hill-politics", "foreign-service-diplomacy", "intelligence-national-security", "nonprofit-social-impact"], types: ["law", "gov", "nonprofit"] },
+  { key: "media", label: "Media & sports", tracks: ["journalism", "publishing-editorial", "film-tv", "talent-agencies", "pr-communications", "sports-business", "marketing"], types: ["media"] },
+];
 const STATUS_ORDER: Record<string, number> = { open: 0, expected: 1, closed: 2 };
 
 function monthLabel(m: string | null, thisYear: number): string | null {
@@ -103,35 +119,61 @@ export async function board(db: Db, cycle: number, opts: { field?: string | null
     .orderBy(asc(t.postings.deadline));
   const facts = await db.select().from(t.stageFacts).where(eq(t.stageFacts.cycleYear, cycle));
   const trackedOrgs = facts.filter((f) => f.stage === TRACKING && f.month === null && f.people >= K_MIN).map((f) => f.orgId);
-  const orgIds = [...new Set([...posted.map((p) => p.orgId), ...trackedOrgs])];
+  const q = opts.q?.trim().toLowerCase() || null;
+  // A search also finds firms with nothing posted yet, so anyone can track or follow them (D-068).
+  const searched = q
+    ? (
+        await db
+          .select({ id: t.orgs.id })
+          .from(t.orgs)
+          .where(and(ne(t.orgs.source, "auto"), or(ilike(t.orgs.name, `%${q.replace(/[%_\\]/g, "")}%`), sql`exists (select 1 from unnest(${t.orgs.aliases}) a where lower(a) = ${q})`)))
+          .orderBy(sql`length(${t.orgs.name})`)
+          .limit(12)
+      ).map((o) => o.id)
+    : [];
+  const orgIds = [...new Set([...posted.map((p) => p.orgId), ...trackedOrgs, ...searched])];
   if (!orgIds.length) return [];
-  const orgs = new Map((await db.select({ id: t.orgs.id, name: t.orgs.name, slug: t.orgs.slug, type: t.orgs.type }).from(t.orgs).where(inArray(t.orgs.id, orgIds))).map((o) => [o.id, o]));
+  const orgs = new Map((await db.select({ id: t.orgs.id, name: t.orgs.name, slug: t.orgs.slug, type: t.orgs.type, aliases: t.orgs.aliases }).from(t.orgs).where(inArray(t.orgs.id, orgIds))).map((o) => [o.id, o]));
+  const postedBy = new Map<number, typeof posted>();
+  for (const p of posted) (postedBy.get(p.orgId) ?? postedBy.set(p.orgId, []).get(p.orgId)!).push(p);
+  const factsBy = new Map<number, typeof facts>();
+  for (const f of facts) (factsBy.get(f.orgId) ?? factsBy.set(f.orgId, []).get(f.orgId)!).push(f);
 
-  const rows: BoardRow[] = orgIds.flatMap((orgId) => {
-    const org = orgs.get(orgId);
-    if (!org) return [];
-    const of = facts.filter((f) => f.orgId === orgId);
+  const rows: (BoardRow & { aliases: string[] })[] = orgIds.flatMap((orgId) => {
+    const o = orgs.get(orgId);
+    if (!o) return [];
+    const of = factsBy.get(orgId) ?? [];
     const total = (stage: string) => of.find((f) => f.stage === stage && f.month === null)?.people ?? 0;
     const peak = (stage: string) => of.filter((f) => f.stage === stage && f.month).sort((a, b) => b.people - a.people || a.month!.localeCompare(b.month!))[0]?.month ?? null;
     const stages = BOARD_STAGES.filter((s) => total(s.stage) >= K_MIN).map((s) => ({ stage: s.stage, label: s.label, band: bandCount(total(s.stage)), peakMonth: monthLabel(peak(s.stage), Number(today.slice(0, 4))) }));
-    // A posting whose deadline has passed reads as closed, whatever was entered.
-    const postings = posted
-      .filter((p) => p.orgId === orgId)
-      .map((p) => ({ id: p.id, title: p.title, status: p.status === "open" && p.deadline && p.deadline < today ? "closed" : p.status, deadline: p.deadline, opensOn: p.opensOn, url: p.url, track: p.track, trackSlug: p.trackSlug }));
-    return [{ org, postings, tracking: total(TRACKING) >= K_MIN ? bandCount(total(TRACKING)) : null, stages }];
+    // A posting whose deadline has passed reads as closed, whatever was entered. Open ones first, newest first.
+    // The same role posted once per city shows once.
+    const seenTitles = new Set<string>();
+    const postings = (postedBy.get(orgId) ?? [])
+      .map((p) => ({ id: p.id, title: p.title, status: p.status === "open" && p.deadline && p.deadline < today ? "closed" : p.status, deadline: p.deadline, opensOn: p.opensOn, url: p.url, track: p.track, trackSlug: p.trackSlug }))
+      .sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3) || (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999") || (b.opensOn ?? "").localeCompare(a.opensOn ?? ""))
+      .filter((p) => {
+        const key = p.title.toLowerCase().replace(/\s+/g, " ").trim();
+        return seenTitles.has(key) ? false : (seenTitles.add(key), true);
+      });
+    return [{ org: { id: o.id, name: o.name, slug: o.slug, type: o.type }, aliases: o.aliases ?? [], postings, tracking: total(TRACKING) >= K_MIN ? bandCount(total(TRACKING)) : null, stages }];
   });
 
-  const q = opts.q?.trim().toLowerCase();
-  const field = opts.field?.trim() || null;
+  const group = BOARD_FIELDS.find((f) => f.key === (opts.field?.trim() ?? "")) ?? BOARD_FIELDS[0];
+  // In a field, a firm shows only its postings in that field (a bank's software internships aren't banking).
+  const fits = (p: BoardRow["postings"][number], type: string) => (p.trackSlug ? group.tracks.includes(p.trackSlug) : group.types.includes(type));
+  const inGroup = (r: BoardRow) => !group.key || (r.postings.length ? r.postings.some((p) => fits(p, r.org.type)) : group.types.includes(r.org.type));
+  const latest = (r: BoardRow) => r.postings.find((p) => p.status === "open")?.opensOn ?? "";
   return rows
-    .filter((r) => !q || r.org.name.toLowerCase().includes(q))
-    .filter((r) => !field || r.postings.some((p) => p.trackSlug === field) || (!r.postings.some((p) => p.trackSlug) && TYPE_TRACK[r.org.type] === field))
+    .filter((r) => !q || r.org.name.toLowerCase().includes(q) || r.aliases.some((a) => a.toLowerCase() === q))
+    .filter(inGroup)
+    .map(({ aliases: _a, ...r }) => (group.key ? { ...r, postings: r.postings.filter((p) => fits(p, r.org.type)) } : r))
     .sort((a, b) => {
       const sa = Math.min(...a.postings.map((p) => STATUS_ORDER[p.status] ?? 3), 3);
       const sb = Math.min(...b.postings.map((p) => STATUS_ORDER[p.status] ?? 3), 3);
       const da = a.postings.find((p) => p.status === "open" && p.deadline)?.deadline ?? "9999";
       const db_ = b.postings.find((p) => p.status === "open" && p.deadline)?.deadline ?? "9999";
-      return sa - sb || da.localeCompare(db_) || b.stages.length - a.stages.length || a.org.name.localeCompare(b.org.name);
+      return sa - sb || da.localeCompare(db_) || b.stages.length - a.stages.length || latest(b).localeCompare(latest(a)) || a.org.name.localeCompare(b.org.name);
     });
 }
 

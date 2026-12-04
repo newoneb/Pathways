@@ -29,9 +29,9 @@ export function dataUserAgent(): string {
   return `Exits reference-data loader (${host}; ${contact})`;
 }
 
-export function defaultFetcher(): Fetcher {
+export function defaultFetcher(timeoutMs = 180_000): Fetcher {
   const ua = dataUserAgent();
-  return (url) => fetch(url, { headers: { "user-agent": ua, accept: "*/*" }, signal: AbortSignal.timeout(180_000) });
+  return (url) => fetch(url, { headers: { "user-agent": ua, accept: "*/*" }, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -159,12 +159,24 @@ export function parseSecSubmissions(text: string): Map<number, SecSubmission> {
 /** SIC code → org type; "exclude" drops investment vehicles that aren't employers (funds, trusts, SPACs). */
 export function sicToType(sic: number | null): OrgType | "exclude" {
   if (sic === null) return "corp";
+  const between = (lo: number, hi: number) => sic >= lo && sic <= hi;
   if ([6189, 6722, 6726, 6770].includes(sic)) return "exclude";
-  if ((sic >= 6020 && sic < 6100) || sic === 6141 || sic === 6211) return "bank";
-  if (sic === 6221 || sic === 6282) return "hf";
+  if (between(6020, 6099) || sic === 6141 || sic === 6211) return "bank";
+  if (sic === 6282) return "asset_mgmt"; // investment advice
+  if (sic === 6221) return "hf"; // commodity contracts dealing
+  if (between(6311, 6411)) return "insurance";
+  if (between(6500, 6599) || sic === 6798 || sic === 1531) return "real_estate"; // includes REITs and homebuilders
   if (sic === 8742) return "consulting";
-  if (sic === 8111) return "other";
-  if (sic >= 9100 && sic < 9900) return "gov";
+  if (sic === 8111) return "law";
+  if (sic === 8721) return "accounting";
+  if (sic === 8711 || sic === 8712 || between(1600, 1799) || sic === 1540) return "engineering";
+  if (between(8000, 8099)) return "health";
+  if (between(2833, 2836) || between(3841, 3845) || sic === 3851 || sic === 8731) return "pharma";
+  if (between(7370, 7379) || between(3570, 3579) || between(3670, 3679)) return "tech";
+  if (between(2710, 2741) || between(4830, 4841) || between(7810, 7829) || between(7900, 7999)) return "media";
+  if (between(1310, 1389) || sic === 2911 || between(4900, 4991) || between(1220, 1241)) return "energy";
+  if (between(8200, 8299)) return "school";
+  if (between(9100, 9899)) return "gov";
   return "corp";
 }
 
@@ -384,6 +396,75 @@ export async function mergeOrgs(db: Db, rows: OrgInput[]): Promise<number> {
   }
   await chunked(inserts, 400, (c) => db.insert(t.orgs).values(c));
   return inserts.length + touched;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CMS hospitals (D-067)
+// ---------------------------------------------------------------------------------------------
+
+// Medicare's Hospital General Information list: every U.S. hospital that bills Medicare (about 5,400),
+// a U.S. government work. The CSV's address changes with each release, so it's read from the catalog entry.
+export const CMS_HOSPITALS_META = "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u?show-reference-ids=false";
+
+/** The CSV download address in a CMS catalog entry, wherever the entry nests it. */
+export function cmsCsvUrl(meta: unknown): string | null {
+  const stack: unknown[] = [meta];
+  while (stack.length) {
+    const v = stack.pop();
+    if (typeof v === "string") continue;
+    if (Array.isArray(v)) stack.push(...v);
+    else if (v && typeof v === "object") {
+      for (const [k, x] of Object.entries(v)) {
+        if (typeof x === "string" && /^downloadurl$/i.test(k) && /\.csv(\?|$)/i.test(x)) return x;
+        if (typeof x === "object") stack.push(x);
+      }
+    }
+  }
+  return null;
+}
+
+export type CmsHospital = { id: string; name: string; city: string | null; state: string | null };
+
+/** Hospital General Information CSV. Column names have varied across releases, so they're matched loosely. */
+export function parseCmsHospitals(text: string): CmsHospital[] {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const col = (...names: string[]) => header.findIndex((h) => names.includes(h));
+  const [cId, cName, cCity, cState] = [col("facilityid", "providerid", "ccn", "cmscertificationnumberccn"), col("facilityname", "hospitalname"), col("citytown", "city"), col("state")];
+  if (cId < 0 || cName < 0) throw new Error("Hospital General Information is missing its ID or name column");
+  return lines
+    .slice(1)
+    .map((l) => parseCsvLine(l))
+    .map((f) => ({ id: (f[cId] ?? "").trim(), name: (f[cName] ?? "").replace(/\s+/g, " ").trim(), city: cCity >= 0 ? (f[cCity] ?? "").trim() || null : null, state: cState >= 0 ? (f[cState] ?? "").trim() || null : null }))
+    .filter((h) => h.id && h.name);
+}
+
+export async function importCms(db: Db, fetcher: Fetcher): Promise<number> {
+  const meta = await fetcher(CMS_HOSPITALS_META);
+  if (!meta.ok) throw new Error(`CMS catalog: HTTP ${meta.status}`);
+  const url = cmsCsvUrl(await meta.json());
+  if (!url) throw new Error("CMS catalog: no CSV download listed");
+  const res = await fetcher(url);
+  if (!res.ok) throw new Error(`CMS hospitals: HTTP ${res.status}`);
+  const hospitals = parseCmsHospitals(await res.text());
+  if (hospitals.length < 1000) throw new Error(`CMS hospitals: unexpectedly few rows (${hospitals.length})`);
+  return mergeOrgs(
+    db,
+    hospitals.map((h) => ({
+      externalId: `cms:${h.id}`,
+      name: tidyName(h.name),
+      type: "health",
+      naics2: "62",
+      ticker: null,
+      country: "US",
+      state: h.state,
+      city: h.city ? tidyName(h.city) : null,
+      website: null,
+      source: "cms",
+      disambiguator: [h.city ? tidyName(h.city) : null, h.state].filter(Boolean).join(", ") || h.id,
+    })),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------

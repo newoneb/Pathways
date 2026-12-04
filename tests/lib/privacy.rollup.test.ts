@@ -14,7 +14,7 @@ describe("rollup ladders", () => {
     expect(roleLadder("MBA student", "school")).toEqual(["field:grad"]);
     expect(roleLadder("vice president", "bank")).toEqual(["type:bank", "sector:finance"]);
     expect(roleLadder("other", "other")).toEqual([]);
-    expect(nodeLadder(node("real estate analyst", "pe"))).toEqual(["field:re", "sector:finance"]);
+    expect(nodeLadder(node("real estate analyst", "pe"))).toEqual(["field:re", "sector:realestate"]);
   });
 
   it("labels a group plainly, or as 'other' when a more specific row from it is listed", () => {
@@ -33,8 +33,9 @@ describe("safeDistribution with a ladder", () => {
       row(node("private equity associate", "pe"), 8),
       row(node("hedge fund analyst", "hf"), 3),
       row(node("quantitative trader", "hf"), 2),
+      row(node("actuarial analyst", "insurance"), 2),
+      row(node("credit analyst", "bank"), 3),
       row(node("real estate analyst", "pe"), 3),
-      row(node("credit analyst", "bank"), 2),
       row(node("software engineer", "corp"), 1),
     ];
     const plain = safeDistribution(rows);
@@ -52,7 +53,7 @@ describe("safeDistribution with a ladder", () => {
     expect(laddered.items[2].rollup).toEqual({ sibling: false });
     expect(laddered.items[3].rollup).toEqual({ sibling: true });
     expect(laddered.items[2].band).toBe("5-9");
-    // The lone software engineer can't be named anywhere and is under 5 on its own, so there's no leftover row.
+    // Real estate (3) and the lone software engineer can't be named anywhere and are under 5 together, so there's no leftover row.
     expect(laddered.other).toBeNull();
   });
 

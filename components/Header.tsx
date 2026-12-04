@@ -3,6 +3,7 @@ import { currentUserId } from "@/lib/session";
 
 // Four places (D-060): what's happening now, everything to explore, your own applications, and your path.
 const SECTIONS = [
+  { href: "/careers", label: "Careers" },
   { href: "/live", label: "Live recruiting" },
   { href: "/explore", label: "Explore" },
   { href: "/tracker", label: "My applications" },
@@ -22,7 +23,7 @@ export async function Header() {
         <Link href="/submit" className="btn lg:order-last">
           Add your path
         </Link>
-        <ul className="-mx-2 flex w-full gap-1 overflow-x-auto text-[0.9375rem] lg:mx-0 lg:w-auto lg:gap-5">
+        <ul className="-mx-2 flex w-full flex-wrap gap-x-1 text-[0.9375rem] lg:mx-0 lg:w-auto lg:flex-nowrap lg:gap-5">
           {SECTIONS.map((s) => (
             <li key={s.href}>
               <Link href={s.href} className="flex min-h-11 items-center whitespace-nowrap px-2 text-ink-2 no-underline hover:text-ink lg:px-0">

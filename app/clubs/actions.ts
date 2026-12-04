@@ -10,7 +10,7 @@ export async function createClubAction(form: FormData) {
   if (!userId) redirect("/login?next=/clubs/new&why=club");
   const school = String(form.get("school") ?? "");
   const r = await createClub(await getDb(), userId, String(form.get("name") ?? ""), /^\d+$/.test(school) ? Number(school) : null);
-  redirect(r.ok ? `/clubs/${r.slug}?new=1` : `/clubs/new?error=${encodeURIComponent(r.error)}`);
+  redirect(r.ok ? `/clubs/${r.slug}?new=1` : `/clubs/new?error=${encodeURIComponent(r.error)}${r.existing ? `&existing=${r.existing}` : ""}`);
 }
 
 export async function joinClubAction(form: FormData) {

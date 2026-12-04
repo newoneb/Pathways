@@ -7,10 +7,10 @@ import * as t from "../db/schema";
 import type { Db } from "./db";
 import type { LlmSuggest } from "./llm";
 import { AUTO_ACCEPT, normalizeName } from "./normalize";
+import { roleFromOccupation } from "./occupations";
 import { orgTypeFromName, roleFromTitle } from "./roles";
 import { slugify } from "./slug";
-
-const ORG_TYPES = ["bank", "consulting", "pe", "hf", "vc", "corp", "startup", "gov", "nonprofit", "school", "other"];
+import { ORG_TYPES } from "./taxonomy";
 
 /** A name worth adding: has letters, isn't absurdly long, isn't a placeholder. */
 export function addableOrgName(raw: string): boolean {
@@ -26,10 +26,28 @@ export async function findOrAddOrg(db: Db, raw: string, type: string | null): Pr
   if (!slug) return null;
   const [existing] = await db.select({ id: t.orgs.id }).from(t.orgs).where(eq(t.orgs.slug, slug));
   if (existing) return existing.id;
-  const kind = type && ORG_TYPES.includes(type) ? type : orgTypeFromName(name);
+  const kind = type && (ORG_TYPES as readonly string[]).includes(type) ? type : orgTypeFromName(name);
   await db.insert(t.orgs).values({ name, slug, type: kind as never, source: "auto" }).onConflictDoNothing();
   const [row] = await db.select({ id: t.orgs.id }).from(t.orgs).where(eq(t.orgs.slug, slug));
   return row?.id ?? null;
+}
+
+/**
+ * Employers added automatically before D-066 could only be "company" or "other". Gives them the kind their
+ * name now suggests ("Acme Realty" → real estate firm). Only automatic entries with those two kinds are
+ * touched, so anything an admin set stays as set. Idempotent.
+ */
+export async function retypeAutoOrgs(db: Db): Promise<number> {
+  const rows = await db.select({ id: t.orgs.id, name: t.orgs.name, type: t.orgs.type }).from(t.orgs).where(and(eq(t.orgs.source, "auto"), inArray(t.orgs.type, ["corp", "other"])));
+  let changed = 0;
+  for (const o of rows) {
+    const guess = orgTypeFromName(o.name);
+    if (guess !== o.type && guess !== "corp" && guess !== "other") {
+      await db.update(t.orgs).set({ type: guess as never }).where(eq(t.orgs.id, o.id));
+      changed++;
+    }
+  }
+  return changed;
 }
 
 const GENERIC_ROLES = new Set(["analyst", "associate", "vice-president", "director", "managing-director", "partner", "other"]);
@@ -59,6 +77,9 @@ export async function matchRole(db: Db, title: string, orgType: string | null, l
   const ruledId = ruled ? await roleIdBySlug(db, ruled) : null;
   if (ruledId) return { id: ruledId, candidates: r.candidates };
   if (r.id && r.confidence >= AUTO_ACCEPT) return { id: r.id, candidates: r.candidates };
+  // Last, the U.S. Department of Labor's list of job titles (D-067), when it has been loaded.
+  const occupational = await roleFromOccupation(db, title).catch(() => null);
+  if (occupational) return { id: occupational, candidates: r.candidates };
   return { id: null, candidates: r.candidates };
 }
 

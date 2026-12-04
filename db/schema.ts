@@ -2,14 +2,18 @@
 // TS names are camelCase; SQL names are snake_case. Every enum and table is exported because
 // the test harness builds a fresh database from this module's exports.
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const emptyTextArray = sql`'{}'::text[]`;
 const emptyIntArray = sql`'{}'::integer[]`;
 
 // ---------- Enums ----------
-export const orgType = pgEnum("org_type", ["bank", "consulting", "pe", "hf", "vc", "corp", "startup", "gov", "nonprofit", "school", "other"]);
+// New values are only ever appended (Postgres can't reorder or drop enum values); forms use ORG_TYPES' order.
+export const orgType = pgEnum("org_type", [
+  "bank", "consulting", "pe", "hf", "vc", "corp", "startup", "gov", "nonprofit", "school", "other",
+  "asset_mgmt", "insurance", "real_estate", "econ", "accounting", "law", "health", "pharma", "tech", "media", "engineering", "energy",
+]);
 export const emailType = pgEnum("email_type", ["edu", "work", "personal"]);
 export const gpaBand = pgEnum("gpa_band", ["<3.0", "3.0-3.39", "3.4-3.69", "3.7-3.89", "3.9+"]); // ASCII, D-011
 export const degreeLevel = pgEnum("degree_level", ["associate", "bachelors", "masters", "professional", "doctoral"]);
@@ -314,7 +318,30 @@ export const schoolTrackAgg = pgTable(
   (t) => [primaryKey({ columns: [t.schoolId, t.trackId] })],
 );
 
-// Bulk reference data loads (world universities, SEC, FDIC, IPEDS): one row per source.
+/**
+ * O*NET occupations and their lay job titles (D-067), loaded at deploy from the O*NET database
+ * (CC BY 4.0, U.S. Department of Labor). Used to place a typed job title that no rule recognizes
+ * ("Urban Planner", "Sommelier") in the right occupation instead of sending it to manual review.
+ */
+export const occupations = pgTable("occupations", {
+  socCode: text("soc_code").primaryKey(), // O*NET-SOC code, e.g. "19-3051.00"
+  title: text("title").notNull(), // e.g. "Urban and Regional Planners"
+});
+
+export const occupationTitles = pgTable(
+  "occupation_titles",
+  {
+    id: serial("id").primaryKey(),
+    titleKey: text("title_key").notNull(), // lowercase, punctuation-free: "urban planner"
+    title: text("title").notNull(),
+    socCode: text("soc_code")
+      .notNull()
+      .references(() => occupations.socCode, { onDelete: "cascade" }),
+  },
+  (t) => [index("occupation_titles_key").on(t.titleKey)],
+);
+
+// Bulk reference data loads (world universities, SEC, FDIC, IPEDS, CMS, O*NET): one row per source.
 export const dataImports = pgTable("data_imports", {
   source: text("source").primaryKey(),
   version: text("version").notNull(),
@@ -528,9 +555,40 @@ export const postings = pgTable(
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
+    // Found automatically (D-068): where it came from ("greenhouse:stripe:123", "list:<id>") and when it was last listed.
+    externalId: text("external_id").unique(),
+    lastSeenAt: ts("last_seen_at"),
   },
   (t) => [index("postings_cycle").on(t.cycleYear)],
 );
+
+/**
+ * Employers' public job boards that the opening watcher reads every hour (D-068): Greenhouse, Lever, Ashby,
+ * SmartRecruiters and Workable publish open jobs through documented public APIs meant for job sites.
+ * Internship and early-career postings become board postings; ones that disappear are marked closed.
+ */
+export const jobSources = pgTable(
+  "job_sources",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // greenhouse | lever | ashby | smartrecruiters | workable
+    token: text("token").notNull(), // the board's name in the API address, e.g. "stripe"
+    enabled: boolean("enabled").notNull().default(true),
+    found: text("found").notNull().default("admin"), // admin | discovered
+    lastCheckedAt: ts("last_checked_at"),
+    lastStatus: text("last_status"), // "ok: 3 early-career of 140" or the error
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("job_sources_kind_token").on(t.kind, t.token)],
+);
+
+/** When the watcher last looked for an employer's job board, so each is tried at most monthly (D-068). */
+export const boardDiscovery = pgTable("board_discovery", {
+  orgId: integer("org_id").primaryKey().references(() => orgs.id, { onDelete: "cascade" }),
+  checkedAt: ts("checked_at").notNull().defaultNow(),
+  found: boolean("found").notNull().default(false),
+});
 
 /**
  * Anonymous counts of what students tracked, rebuilt by recompute: per firm, cycle, stage and month, how many

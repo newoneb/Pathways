@@ -40,7 +40,7 @@ const RULES: [string, string][] = [
   ["Age rules.", "Anyone can browse. Accounts require being 13 or older. Adding a path requires being 18 or older, or currently enrolled in college."],
   [
     "No scraping.",
-    "We don't scrape LinkedIn or any site. Paths come from people who choose to share, plus clearly labeled U.S. Census data. Firm and school names come from public directories (SEC EDGAR, FDIC, NCES IPEDS) and an open list of universities.",
+    "We don't scrape LinkedIn or any site. Paths come from people who choose to share, plus clearly labeled U.S. Census data. Firm and school names come from public directories (SEC EDGAR, FDIC, NCES IPEDS, CMS hospital data) and an open list of universities; job titles from the U.S. Labor Department's O*NET® database. Internship openings on the live board come from employers' own public job-board feeds and an open community list, and every link goes to the employer's own page.",
   ],
 ];
 

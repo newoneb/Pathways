@@ -267,13 +267,35 @@ test("a student tracks a firm from the live board, turns on alerts, and starts a
   await expect(page.locator("#alerts").getByRole("link", { name: "Evercore" })).toBeVisible();
 
   // A club page, with an invite link for members.
+  const clubName = `Test Investment Club ${Date.now()}`;
   await page.goto("/clubs/new");
-  await page.getByLabel("Club name").fill(`Test Investment Club ${Date.now()}`);
+  await page.getByLabel("Club name").fill(clubName);
   await page.getByRole("button", { name: "Create the page" }).click();
   await expect(page.getByRole("status")).toContainText("Your page is live");
   await expect(page.getByText(/Fewer than five members/)).toBeVisible();
   const invite = await page.locator("input[readonly]").first().inputValue();
   expect(invite).toMatch(/\/c\/[a-z0-9]{8}$/);
+
+  // Typing the same club again offers the existing page instead of a second one (D-069).
+  await page.goto("/clubs/new");
+  await page.getByLabel("Club name").fill(clubName.slice(0, 18));
+  await page.getByRole("option", { name: new RegExp(clubName) }).click();
+  await expect(page.getByTestId("club-exists")).toContainText("already has a page");
+  await expect(page.getByRole("button", { name: "Create the page" })).toHaveCount(0);
+});
+
+test("the board finds any firm, and the careers page shows every industry", async ({ page }) => {
+  // A firm with nothing posted still comes up in a search, ready to follow (D-068).
+  await page.goto("/live?q=Lazard");
+  const row = page.getByTestId("board-row").filter({ hasText: "Lazard" });
+  await expect(row.getByText(/No opening found yet/)).toBeVisible();
+  await expect(row.getByRole("button", { name: "Email me about Lazard" })).toBeVisible();
+
+  await page.goto("/careers");
+  for (const sector of ["Real estate", "Medicine and health care", "Law", "Consulting, accounting and advisory", "Media, arts and sports"]) {
+    await expect(page.getByRole("heading", { name: sector, level: 2 })).toBeVisible();
+  }
+  await expect(page.getByRole("link", { name: "Economic Consulting" })).toBeVisible();
 });
 
 test("a Plan B report is shareable as an image, and the decision question takes an answer", async ({ page, request }) => {

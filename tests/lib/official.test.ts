@@ -55,11 +55,19 @@ describe("SEC", () => {
   it("maps SIC codes to org types and NAICS sectors", () => {
     expect(sicToType(6022)).toBe("bank");
     expect(sicToType(6211)).toBe("bank");
-    expect(sicToType(6282)).toBe("hf");
+    expect(sicToType(6282)).toBe("asset_mgmt");
+    expect(sicToType(6798)).toBe("real_estate"); // REITs
+    expect(sicToType(6311)).toBe("insurance");
+    expect(sicToType(2834)).toBe("pharma");
+    expect(sicToType(8062)).toBe("health"); // hospitals
+    expect(sicToType(8111)).toBe("law");
+    expect(sicToType(1311)).toBe("energy");
+    expect(sicToType(7812)).toBe("media");
     expect(sicToType(8742)).toBe("consulting");
     expect(sicToType(6770)).toBe("exclude"); // blank-check companies
     expect(sicToType(6726)).toBe("exclude"); // funds
-    expect(sicToType(7372)).toBe("corp");
+    expect(sicToType(7372)).toBe("tech");
+    expect(sicToType(2000)).toBe("corp");
     expect(sicToType(null)).toBe("corp");
     expect(sicToNaics2(7372)).toBe("51");
     expect(sicToNaics2(2834)).toBe("31-33");

@@ -139,3 +139,8 @@ All test contracts were checked against throwaway reference implementations in C
 | R3.28 | Shareable Plan B report pages and card images, school fallback to similar schools | PASS | L3 | D-063 |
 | R3.29 | "Did this change your plans?" prompt, anonymous; migration 0005 | PASS | L2 | D-064; upgrade from 0004 with data tested on Postgres 16 |
 | R3.30 | Admin milestones page for the investor's 90-day targets | PASS | L2 | D-065; 208 Vitest (11 new), 11 Playwright (1 new) on PGlite and Postgres 16; screenshots checked |
+| R3.31 | Industries beyond finance: 23 employer types, 94 career paths, 183 roles, 1,461 curated firms, 12 rollup sectors, `/careers` directory | PASS | L3 | D-066; migration 0006 (adds enum values, tables and columns only) |
+| R3.32 | CMS hospitals and O*NET titles as public datasets; SEC types re-read; footer attribution | PASS | L3 | D-067 |
+| R3.33 | Hourly opening watcher (community list, five job-board APIs, Greenhouse discovery with a name check), `/admin/sources`; board search finds any firm, opens on the fuller summer, one line per role, field-only postings | PASS | L3 | D-068; live run against the real list: 2,124 U.S. openings at 643 firms in under a second, filed by path and spot-checked |
+| R3.34 | Club names from a list, duplicates linked instead of created | PASS | L2 | D-069 |
+| R3.35 | Checks | PASS | L3 | 232 Vitest (24 new), 12 Playwright (1 new, 1 extended) on PGlite and Postgres 16; migration 0006 upgrade from GitHub's version (0005, 300 people, an admin posting) on Postgres 16 keeps every row and re-types firms; screenshots at 1280 and 390 |

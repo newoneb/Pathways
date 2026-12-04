@@ -86,7 +86,7 @@ describe("live board", () => {
 
     const rows = await board(db, CYCLE, { today: "2026-12-03" });
     expect(rows.map((r) => [r.org.name, r.postings[0].status])).toEqual([["Evercore", "open"], ["Northwind Capital Partners", "closed"]]);
-    expect((await board(db, CYCLE, { today: "2026-12-03", field: "investment-banking" })).map((r) => r.org.name)).toEqual(["Evercore"]);
+    expect((await board(db, CYCLE, { today: "2026-12-03", field: "banking" })).map((r) => r.org.name)).toEqual(["Evercore"]);
     expect((await board(db, CYCLE, { today: "2026-12-03", q: "north" })).map((r) => r.org.name)).toEqual(["Northwind Capital Partners"]);
   });
 
@@ -133,7 +133,8 @@ describe("clubs", () => {
     expect(made).toMatchObject({ ok: true, slug: "tamid-group" });
     const [club] = await db.select().from(t.clubs);
     expect(club.inviteCode).toMatch(/^[a-z0-9]{8}$/);
-    expect((await createClub(db, leader, "TAMID Group", null)).ok && (await db.select().from(t.clubs)).map((c) => c.slug)).toEqual(["tamid-group", "tamid-group-2"]);
+    // The same club again is the existing page, not a second one (D-069).
+    expect(await createClub(db, leader, "Tamid", null)).toMatchObject({ ok: false, existing: "tamid-group" });
 
     const spec = { school: "university-of-chicago", gradYear: 2024, positions: [["investment-banking-analyst", "evercore", 2024]] as [string, string, number][] };
     for (let i = 0; i < 4; i++) expect(await joinClub(db, (await addPerson(db, spec)).userId, club.inviteCode)).toMatchObject({ slug: "tamid-group" });

@@ -92,7 +92,7 @@ describe("official imports", () => {
     const [jpm] = await db.select().from(t.orgs).where(eq(t.orgs.name, "JPMorgan"));
     expect(jpm.ticker).toBe("JPM"); // "JPMORGAN CHASE & CO" matched the alias "JPMorgan Chase"
     const [northwind] = await db.select().from(t.orgs).where(eq(t.orgs.externalId, "sec:1000001"));
-    expect(northwind).toMatchObject({ name: "Northwind Analytics Inc.", type: "corp", naics2: "51", source: "sec" });
+    expect(northwind).toMatchObject({ name: "Northwind Analytics Inc.", type: "tech", naics2: "51", source: "sec" });
     expect(await db.select().from(t.orgs).where(eq(t.orgs.externalId, "sec:1000002"))).toHaveLength(0); // blank check
     expect(await db.select().from(t.orgs).where(eq(t.orgs.externalId, "sec:1000003"))).toHaveLength(0); // OTC
     const contoso = await db.select({ name: t.orgs.name }).from(t.orgs).where(sql`${t.orgs.name} like 'Contoso Holdings%'`);
