@@ -34,14 +34,20 @@ const REACHES: Record<string, string[]> = {
 type FactRow = { orgId: number; cycleYear: number; stage: string; month: string | null; people: number };
 
 /** Counts for stage_facts from every signed-in (verified) person's tracked applications. */
-export async function buildStageFacts(db: Pick<Db, "select">): Promise<FactRow[]> {
+export async function buildStageFacts(db: Pick<Db, "select">, opts: { includeSynthetic?: boolean } = {}): Promise<FactRow[]> {
+  // Made-up people (dev fixtures, the demo cohort) count only when demo data is being shown (D-074).
+  const real = opts.includeSynthetic ? undefined : sql`not exists (select 1 from profiles p where p.user_id = ${t.applications.userId} and p.is_synthetic)`;
   const apps = await db
     .select({ id: t.applications.id, userId: t.applications.userId, orgId: t.applications.orgId, cycle: t.applications.cycleYear, stage: t.applications.stage })
     .from(t.applications)
     .innerJoin(t.users, eq(t.users.id, t.applications.userId))
-    .where(and(isNotNull(t.applications.orgId), isNotNull(t.users.verifiedAt)));
+    .where(and(isNotNull(t.applications.orgId), isNotNull(t.users.verifiedAt), real));
   if (!apps.length) return [];
-  const events = await db.select({ applicationId: t.applicationEvents.applicationId, stage: t.applicationEvents.stage, on: t.applicationEvents.occurredOn }).from(t.applicationEvents).where(inArray(t.applicationEvents.applicationId, apps.map((a) => a.id)));
+  const ids = apps.map((a) => a.id);
+  const events: { applicationId: number; stage: string; on: string }[] = [];
+  for (let i = 0; i < ids.length; i += 5000) {
+    events.push(...(await db.select({ applicationId: t.applicationEvents.applicationId, stage: t.applicationEvents.stage, on: t.applicationEvents.occurredOn }).from(t.applicationEvents).where(inArray(t.applicationEvents.applicationId, ids.slice(i, i + 5000)))));
+  }
   const evBy = new Map<number, { stage: string; on: string }[]>();
   for (const e of events) (evBy.get(e.applicationId) ?? evBy.set(e.applicationId, []).get(e.applicationId)!).push(e);
 

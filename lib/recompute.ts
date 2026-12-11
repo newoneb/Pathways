@@ -4,7 +4,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import * as t from "../db/schema";
 import type { Db } from "./db";
-import { includeSynthetic } from "./env";
+import { forgetSettings, showDemoData } from "./settings";
 import { groupNode, joinPath, nodeLevel, orgNode, roleNode, typeNode } from "./nodes";
 import { SMALL_ORG_MIN } from "./privacy";
 import { median, normalize0to100, shannonEntropy } from "./scoring";
@@ -34,7 +34,8 @@ function medianBand(values: string[], order: readonly string[]): string | null {
 export type RecomputeStats = Record<string, number>;
 
 export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?: Date } = {}): Promise<RecomputeStats> {
-  const synthetic = opts.includeSynthetic ?? includeSynthetic();
+  // Made-up people count while demo mode is on (D-074); always in development and tests.
+  const synthetic = opts.includeSynthetic ?? (await showDemoData(db));
   const now = opts.now ?? new Date();
   const [run] = await db.insert(t.recomputeRuns).values({ startedAt: now }).returning({ id: t.recomputeRuns.id });
 
@@ -230,7 +231,7 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
 
   const cohortRows = await buildCohortRows(db, included.map((p) => ({ id: p.id, userId: p.userId, verified: verified.get(p.id) ?? false })));
 
-  const stageRows = await buildStageFacts(db);
+  const stageRows = await buildStageFacts(db, { includeSynthetic: synthetic });
   await db.transaction(async (tx) => {
     await writeCohortSnapshot(tx, cohortRows);
     await writeStageFacts(tx, stageRows);
@@ -257,8 +258,10 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     nodes: nodeRows.length,
     schools: schoolRows.length,
     cohort: cohortRows.length,
+    demo: synthetic ? 1 : 0,
   };
   await db.update(t.recomputeRuns).set({ finishedAt: new Date(), stats }).where(eq(t.recomputeRuns.id, run.id));
+  forgetSettings();
   return stats;
 }
 

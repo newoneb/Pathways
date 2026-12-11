@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { DemoStrip } from "@/components/DemoStrip";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { siteUrl } from "@/lib/env";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <Header />
+        <DemoStrip />
         <main id="main" className="wrap flex-1 pb-20 pt-8 sm:pt-12">
           {children}
         </main>

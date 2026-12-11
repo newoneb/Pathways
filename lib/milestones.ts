@@ -27,17 +27,21 @@ async function activeUsers(db: Db, from: Date, to: Date): Promise<Set<string>> {
     select distinct user_id::text as id from applications where (created_at >= ${f} and created_at < ${e}) or (updated_at >= ${f} and updated_at < ${e})
     union select distinct a.user_id::text from application_events ev join applications a on a.id = ev.application_id where ev.created_at >= ${f} and ev.created_at < ${e}
     union select distinct user_id::text from alerts where created_at >= ${f} and created_at < ${e}`);
-  return new Set(rowsOf<{ id: string }>(res).map((r) => r.id));
+  const fake = new Set(rowsOf<{ id: string }>(await db.execute(sql`select distinct user_id::text as id from profiles where is_synthetic`)).map((r) => r.id));
+  return new Set(rowsOf<{ id: string }>(res).map((r) => r.id).filter((id) => !fake.has(id)));
 }
 
 export async function milestones(db: Db, now = new Date()) {
-  const verifiedSelf = and(eq(t.profiles.source, "self"), isNotNull(t.profiles.verifiedAt));
+  // Made-up people (the demo cohort, dev fixtures) never count here, whatever demo mode shows (D-074).
+  const real = eq(t.profiles.isSynthetic, false);
+  const realUser = sql`not exists (select 1 from profiles p where p.user_id = ${t.applications.userId} and p.is_synthetic)`;
+  const verifiedSelf = and(eq(t.profiles.source, "self"), isNotNull(t.profiles.verifiedAt), real);
   const [{ n: contributors }] = await db.select({ n: count() }).from(t.profiles).where(verifiedSelf);
-  const [{ n: allPaths }] = await db.select({ n: count() }).from(t.profiles);
-  const [{ n: founderPaths }] = await db.select({ n: count() }).from(t.profiles).where(ne(t.profiles.source, "self"));
-  const [{ n: applications }] = await db.select({ n: count() }).from(t.applications);
-  const [{ n: attempts }] = await db.select({ n: count() }).from(t.attempts);
-  const [{ n: unsuccessful }] = await db.select({ n: countDistinct(t.attempts.profileId) }).from(t.attempts).where(eq(t.attempts.outcome, "no_offer"));
+  const [{ n: allPaths }] = await db.select({ n: count() }).from(t.profiles).where(real);
+  const [{ n: founderPaths }] = await db.select({ n: count() }).from(t.profiles).where(and(ne(t.profiles.source, "self"), real));
+  const [{ n: applications }] = await db.select({ n: count() }).from(t.applications).where(realUser);
+  const [{ n: attempts }] = await db.select({ n: count() }).from(t.attempts).innerJoin(t.profiles, eq(t.profiles.id, t.attempts.profileId)).where(real);
+  const [{ n: unsuccessful }] = await db.select({ n: countDistinct(t.attempts.profileId) }).from(t.attempts).innerJoin(t.profiles, eq(t.profiles.id, t.attempts.profileId)).where(and(eq(t.attempts.outcome, "no_offer"), real));
 
   // Retention: of people active on their tracker last week, the share active again this week (to date)
   // and, for a full-week comparison, the two complete weeks before.
@@ -57,7 +61,7 @@ export async function milestones(db: Db, now = new Date()) {
   // Communities: schools with five or more verified contributors, plus clubs with five or more members.
   const schools = rowsOf<{ name: string; n: number }>(
     await db.execute(sql`select s.name, count(*)::int as n from profiles p join schools s on s.id = p.school_id
-      where p.verified_at is not null and p.source = 'self' group by s.name having count(*) >= ${K_MIN} order by n desc`),
+      where p.verified_at is not null and p.source = 'self' and not p.is_synthetic group by s.name having count(*) >= ${K_MIN} order by n desc`),
   );
   const clubs = rowsOf<{ name: string; n: number }>(
     await db.execute(sql`select c.name, count(*)::int as n from club_members m join clubs c on c.id = m.club_id group by c.name having count(*) >= ${K_MIN} order by n desc`),
@@ -68,7 +72,7 @@ export async function milestones(db: Db, now = new Date()) {
   // Where contributors came from (D-072): verified self-added paths by their first tagged link.
   const sources: Source[] = rowsOf<{ tag: string | null; total: number; week: number }>(
     await db.execute(sql`select via as tag, count(*)::int as total, (count(*) filter (where created_at >= ${thisWeek.toISOString()}))::int as week
-      from profiles where source = 'self' and verified_at is not null group by via order by count(*) desc, via`),
+      from profiles where source = 'self' and verified_at is not null and not is_synthetic group by via order by count(*) desc, via`),
   ).map((r) => ({ tag: r.tag, label: r.tag ? (PLAYS[r.tag] ?? r.tag) : "No tag (typed the address, or an untagged link)", total: Number(r.total), thisWeek: Number(r.week) }));
   const [{ n: newThisWeek }] = await db.select({ n: count() }).from(t.profiles).where(and(verifiedSelf, gte(t.profiles.createdAt, thisWeek), lt(t.profiles.createdAt, now)));
 

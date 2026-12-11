@@ -355,6 +355,13 @@ export const dataImports = pgTable("data_imports", {
   importedAt: ts("imported_at").notNull().defaultNow(),
 });
 
+// Site-wide switches an admin flips without a redeploy (D-074), e.g. demo_mode = "on".
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 export const recomputeRuns = pgTable("recompute_runs", {
   id: serial("id").primaryKey(),
   startedAt: ts("started_at").notNull(),

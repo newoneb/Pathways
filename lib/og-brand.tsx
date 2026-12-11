@@ -24,3 +24,12 @@ export function ogArrow(size: number, color: string = BRAND.growth) {
     </svg>
   );
 }
+
+/** The tag on card images while made-up people are in the numbers (D-074). */
+export function ogDemoTag(size: number) {
+  return (
+    <div style={{ display: "flex", fontSize: size, fontWeight: 700, color: BRAND.evergreen, background: BRAND.growth, padding: `${Math.round(size * 0.25)}px ${Math.round(size * 0.6)}px` }}>
+      Demo data: made-up profiles
+    </div>
+  );
+}

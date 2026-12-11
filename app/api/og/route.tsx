@@ -1,16 +1,22 @@
 // F6: Open Graph image for share links. Aggregate labels and rounded shares only (at most three, lib/share).
 import { ImageResponse } from "next/og";
 import { BRAND } from "@/lib/brand";
-import { ON_EVERGREEN, ogArrow, ogWordmark } from "@/lib/og-brand";
+import { getDb } from "@/lib/db";
+import { ON_EVERGREEN, ogArrow, ogDemoTag, ogWordmark } from "@/lib/og-brand";
 import { OG_FONTS } from "@/lib/og-fonts";
+import { demoInNumbers } from "@/lib/settings";
 import { decodeShare } from "@/lib/share";
 
 export async function GET(req: Request) {
   const items = decodeShare(new URL(req.url).searchParams.get("d"));
+  const demo = await demoInNumbers(await getDb()).catch(() => false);
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: "56px 72px", background: BRAND.evergreen, color: BRAND.ivory, fontFamily: "Inter" }}>
-        {ogWordmark(40)}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          {ogWordmark(40)}
+          {demo ? ogDemoTag(22) : null}
+        </div>
         <div style={{ display: "flex", fontSize: 58, fontWeight: 700, marginTop: 34, lineHeight: 1.06, letterSpacing: -1.6 }}>People with my profile end up in:</div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 30, gap: 16 }}>
           {(items ?? [{ label: "Where people like you actually end up", pct: -1 }]).map((i, n) => (

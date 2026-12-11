@@ -68,14 +68,20 @@ export async function buildCohortRows(db: Db, counted: { id: number; userId: str
   const userIds = [...new Set(counted.map((c) => c.userId))];
   const profileOfUser = new Map<string, number>();
   for (const c of counted) if (!profileOfUser.has(c.userId) || c.id > profileOfUser.get(c.userId)!) profileOfUser.set(c.userId, c.id);
-  const apps = userIds.length
-    ? await db.select({ id: t.applications.id, userId: t.applications.userId, trackId: t.applications.trackId, orgId: t.applications.orgId, orgType: t.orgs.type, cycle: t.applications.cycleYear, stage: t.applications.stage, referral: t.applications.referral, appliedOn: t.applications.appliedOn })
-        .from(t.applications).leftJoin(t.orgs, eq(t.orgs.id, t.applications.orgId)).where(inArray(t.applications.userId, userIds))
-    : [];
+  // In slices, so no single query carries tens of thousands of ids (Postgres allows 65,535 parameters; D-074).
+  const sliced = async <K, T>(keys: K[], size: number, fn: (part: K[]) => Promise<T[]>): Promise<T[]> => {
+    const out: T[] = [];
+    for (let i = 0; i < keys.length; i += size) out.push(...(await fn(keys.slice(i, i + size))));
+    return out;
+  };
+  const apps = await sliced(userIds, 1000, (part) =>
+    db.select({ id: t.applications.id, userId: t.applications.userId, trackId: t.applications.trackId, orgId: t.applications.orgId, orgType: t.orgs.type, cycle: t.applications.cycleYear, stage: t.applications.stage, referral: t.applications.referral, appliedOn: t.applications.appliedOn })
+      .from(t.applications).leftJoin(t.orgs, eq(t.orgs.id, t.applications.orgId)).where(inArray(t.applications.userId, part)),
+  );
   const appIds = apps.map((a) => a.id);
-  const events = appIds.length ? await db.select({ applicationId: t.applicationEvents.applicationId, stage: t.applicationEvents.stage, on: t.applicationEvents.occurredOn }).from(t.applicationEvents).where(inArray(t.applicationEvents.applicationId, appIds)) : [];
-  const convs = userIds.length ? await db.select({ userId: t.conversations.userId, applicationId: t.conversations.applicationId }).from(t.conversations).where(inArray(t.conversations.userId, userIds)) : [];
-  const memberships = userIds.length ? await db.select({ userId: t.clubMembers.userId, clubId: t.clubMembers.clubId }).from(t.clubMembers).where(inArray(t.clubMembers.userId, userIds)) : [];
+  const events = await sliced(appIds, 5000, (part) => db.select({ applicationId: t.applicationEvents.applicationId, stage: t.applicationEvents.stage, on: t.applicationEvents.occurredOn }).from(t.applicationEvents).where(inArray(t.applicationEvents.applicationId, part)));
+  const convs = await sliced(userIds, 1000, (part) => db.select({ userId: t.conversations.userId, applicationId: t.conversations.applicationId }).from(t.conversations).where(inArray(t.conversations.userId, part)));
+  const memberships = await sliced(userIds, 1000, (part) => db.select({ userId: t.clubMembers.userId, clubId: t.clubMembers.clubId }).from(t.clubMembers).where(inArray(t.clubMembers.userId, part)));
 
   const group = <T, K>(rows: T[], key: (r: T) => K) => {
     const m = new Map<K, T[]>();
@@ -165,8 +171,9 @@ export async function loadCohort(db: Db): Promise<Cohort> {
   const tracks = new Map((await db.select().from(t.tracks)).map((x) => [x.id, { name: x.name, slug: x.slug, targetFamily: x.targetFamily }]));
   const schoolIds = [...new Set(people.map((p) => p.schoolId).filter((x): x is number => x !== null))];
   const schools = new Map((schoolIds.length ? await db.select({ id: t.schools.id, name: t.schools.name, slug: t.schools.slug }).from(t.schools).where(inArray(t.schools.id, schoolIds)) : []).map((s) => [s.id, s]));
-  const { includeSynthetic } = await import("./env");
-  const cohort: Cohort = { people, orgs, orgPeople, tracks, schools, runId, demo: includeSynthetic() };
+  // Demo data is in the snapshot exactly when the recompute that built it included it (D-074).
+  const { demoInNumbers } = await import("./settings");
+  const cohort: Cohort = { people, orgs, orgPeople, tracks, schools, runId, demo: await demoInNumbers(db) };
   cache.set(db, { key, cohort });
   return cohort;
 }

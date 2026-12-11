@@ -1,6 +1,9 @@
 // F8: moderation, normalization review, taxonomy editor, recompute trigger, metrics, data inspection.
 import Link from "next/link";
 import { AdminNav } from "@/components/AdminNav";
+import { DemoPanel } from "@/components/DemoPanel";
+import { DEMO_SCHOOLS, countDemo } from "@/lib/demo-cohort";
+import { DEMO_MODE, demoInNumbers, getSetting } from "@/lib/settings";
 import { isAdmin, metrics, openFlags, orgList, pendingNormalizations, sampleCensus, taxonomyCounts } from "@/lib/admin";
 import { getDb } from "@/lib/db";
 import { lastRecompute } from "@/lib/recompute";
@@ -24,7 +27,7 @@ export default async function AdminPage() {
       </div>
     );
   }
-  const [m, flags, queue, counts, census, orgs, last] = await Promise.all([metrics(db), openFlags(db), pendingNormalizations(db), taxonomyCounts(db), sampleCensus(db), orgList(db), lastRecompute(db)]);
+  const [m, flags, queue, counts, census, orgs, last, demoPeople, demoMode, demoShown] = await Promise.all([metrics(db), openFlags(db), pendingNormalizations(db), taxonomyCounts(db), sampleCensus(db), orgList(db), lastRecompute(db), countDemo(db), getSetting(db, DEMO_MODE), demoInNumbers(db)]);
   return (
     <div className="space-y-8">
       <h1 className="headline">Admin</h1>
@@ -52,6 +55,13 @@ export default async function AdminPage() {
         <h2 className="text-2xl">Aggregates</h2>
         <p className="mt-1 text-sm text-ink-2">Last recompute: {last?.finishedAt ? new Date(last.finishedAt).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "never"} {last?.stats ? `· ${JSON.stringify(last.stats)}` : ""}</p>
         <form action={recomputeNow} className="mt-3"><button className="btn min-h-9 px-3 py-1.5 text-sm">Recompute now</button></form>
+      </section>
+
+      <section className={box}>
+        <h2 className="text-2xl">Demo data</h2>
+        <div className="mt-3">
+          <DemoPanel initial={{ people: demoPeople, mode: demoMode === "on", inNumbers: demoShown, schools: DEMO_SCHOOLS.length }} />
+        </div>
       </section>
 
       <section className={box}>

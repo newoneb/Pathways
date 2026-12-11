@@ -4,7 +4,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import * as t from "../db/schema";
 import type { Db } from "./db";
-import { includeSynthetic } from "./env";
+import { demoInNumbers } from "./settings";
 import { roleNode } from "./nodes";
 import { K_MIN, SUPPRESSED_MESSAGE, effectiveSampleSize, sharePct, bandCount, type CountBand } from "./privacy";
 import { shrinkShares } from "./scoring";
@@ -104,7 +104,7 @@ export function peopleLikeYou(
 
 /** Loads candidates and priors from the database, then runs peopleLikeYou. */
 export async function runMatch(db: Db, query: MatchQuery & { trackId?: number | null }): Promise<MatchResult> {
-  const synthetic = includeSynthetic();
+  const synthetic = await demoInNumbers(db); // made-up people only while the numbers include them (D-074)
   const rows = await db
     .select({
       profileId: t.profiles.id,

@@ -3,9 +3,10 @@
 import { ImageResponse } from "next/og";
 import { BRAND } from "@/lib/brand";
 import { getDb } from "@/lib/db";
-import { ON_EVERGREEN, ogArrow, ogWordmark } from "@/lib/og-brand";
+import { ON_EVERGREEN, ogArrow, ogDemoTag, ogWordmark } from "@/lib/og-brand";
 import { OG_FONTS } from "@/lib/og-fonts";
 import { cardRows, loadPlanBReport } from "@/lib/report";
+import { demoInNumbers } from "@/lib/settings";
 
 const SIZES = { wide: [1200, 630], square: [1080, 1080], story: [1080, 1920] } as const;
 // The brand's social card (D-071): Evergreen ground, Ivory type, Growth for the numbers and the arrow.
@@ -16,7 +17,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ school: 
   const url = new URL(req.url);
   const size = (url.searchParams.get("size") ?? "wide") as keyof typeof SIZES;
   const [w, h] = SIZES[size] ?? SIZES.wide;
-  const view = await loadPlanBReport(await getDb(), school, track);
+  const db = await getDb();
+  const view = await loadPlanBReport(db, school, track);
+  const demo = await demoInNumbers(db).catch(() => false);
   if (view.status === "not_found") return new Response("Not found", { status: 404 });
   const { report } = view;
   const tall = h > w;
@@ -37,7 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ school: 
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: s(44, 72, 110) + "px " + s(60, 72, 84) + "px", background: PAPER, color: INK, fontFamily: "Inter" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 32 }}>
           {ogWordmark(s(34, 40, 50))}
-          <div style={{ display: "flex", fontSize: s(20, 24, 28), color: SUB, maxWidth: s(760, 620, 620), textAlign: "right" }}>{`Recruiting report: ${who}`}</div>
+          {demo ? ogDemoTag(s(20, 22, 28)) : <div style={{ display: "flex", fontSize: s(20, 24, 28), color: SUB, maxWidth: s(760, 620, 620), textAlign: "right" }}>{`Recruiting report: ${who}`}</div>}
         </div>
         <div style={{ display: "flex", flexShrink: 0, fontSize: s(50, 66, 88), fontWeight: 700, lineHeight: 1.05, letterSpacing: s(-1.4, -1.9, -2.5), marginTop: s(22, 44, 74) }}>What happened when Plan A didn&apos;t work?</div>
         <div style={{ display: "flex", flexShrink: 0, fontSize: s(24, 30, 38), color: SUB, marginTop: s(10, 18, 28) }}>{`Where people who didn't get ${view.track.name} went instead`}</div>

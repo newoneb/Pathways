@@ -91,6 +91,10 @@ Nothing below has been run yet; it needs your accounts.
    Then set `SITE_URL` to the primary address and redeploy, so email, share links, the sitemap and link
    previews use it. DNS can take up to a day; *Domain management* shows when DNS is verified and HTTPS is
    ready. People signed in on the old `netlify.app` address sign in once more on the new one.
+9. **Demo data (optional, D-074).** On `/admin`, *Demo data* loads made-up students at 50 universities
+   (200 per school suggested) and puts them in the numbers, with a "Demo data" band on every page; the same
+   panel takes them out again or deletes them. From a terminal: `DATABASE_URL=… npm run demo -- load
+   --per-school=200`, `… demo -- off`, `… demo -- delete`. They never count in the milestones.
 
 **Hourly recompute.** `netlify/functions/recompute.mts` is a scheduled function (`@hourly`, published
 deploys only). It calls `POST /api/recompute` with `RECOMPUTE_TOKEN`. Public pages read only the

@@ -27,7 +27,7 @@ const LABELS: [TagKind, string, string][] = [
   ["estimate", "Statistical estimate", "A share with a likely range, calculated from observed data. The range shows how sure the number is."],
   ["ai", "AI suggestion", "Text written by an AI model from coarse inputs. It can be wrong, and it never supplies a number."],
   ["guide", "General guide", "General advice that isn't drawn from Aheadways data."],
-  ["demo", "Demo data", "Generated test profiles used to try features. Only ever on test copies of the site, never the live one."],
+  ["demo", "Demo data", "Made-up profiles used to try features at full size. They count in the numbers only while the site is in demo mode, and then every page says so in a band at the top. They never come from or describe real people."],
 ];
 
 const RULES: [string, string][] = [

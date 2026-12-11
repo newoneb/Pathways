@@ -2,8 +2,9 @@
 import { ImageResponse } from "next/og";
 import { THEMES } from "@/components/WrappedCard";
 import { getDb } from "@/lib/db";
-import { ogWordmark } from "@/lib/og-brand";
+import { ogDemoTag, ogWordmark } from "@/lib/og-brand";
 import { OG_FONTS } from "@/lib/og-fonts";
+import { demoInNumbers } from "@/lib/settings";
 import { getCard } from "@/lib/wrapped";
 
 const SIZES = { wide: [1200, 630], square: [1080, 1080], story: [1080, 1920] } as const;
@@ -16,6 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const card = await getCard(await getDb(), token);
   if (!card) return new Response("Not found", { status: 404 });
   const c = THEMES[card.theme];
+  const demo = await demoInNumbers(await getDb()).catch(() => false);
   const tall = h > w;
   const wide = w > h;
   const items = card.items.slice(0, wide ? 5 : 8);
@@ -24,7 +26,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: tall ? "120px 90px" : wide ? "48px 64px" : "80px 80px", background: c.bg, color: c.fg, fontFamily: "Inter" }}>
-        {ogWordmark(tall ? 52 : 36, c.fg)}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          {ogWordmark(tall ? 52 : 36, c.fg)}
+          {demo ? ogDemoTag(tall ? 30 : 20) : null}
+        </div>
         <div style={{ display: "flex", fontSize: tall ? 92 : wide ? 52 : 72, lineHeight: 1.05, marginTop: tall ? 48 : wide ? 18 : 32, fontWeight: 700, letterSpacing: tall ? -2.6 : -1.5 }}>{card.headline}</div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: tall ? 80 : wide ? 24 : 48, flexGrow: 1 }}>
           {items.map((i) => (
