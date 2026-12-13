@@ -118,12 +118,24 @@ describe("demo load", () => {
   });
 
   it("leaves nothing behind when a school fails partway", async () => {
-    // Without the firms seeded the loader stops at the first unknown employer, after writing users and profiles.
-    const bare = (await freshDb()).db as unknown as Db;
-    await seedTaxonomy(bare);
-    await seedDevSchools(bare);
-    await expect(loadDemoSchool(bare, UCHICAGO, { perSchool: 20 })).rejects.toThrow(/unknown org/);
-    expect(await demoSchoolsLoaded(bare)).toEqual([]);
-    expect(await bare.select().from(t.profiles)).toHaveLength(0);
+    // With no roles the loader stops at the first job, after writing users and profiles.
+    await db.delete(t.roles);
+    await expect(loadDemoSchool(db, UCHICAGO, { perSchool: 20 })).rejects.toThrow(/unknown role/);
+    expect(await demoSchoolsLoaded(db)).toEqual([]);
+    expect(await db.select().from(t.profiles)).toHaveLength(0);
+  });
+
+  const PRINCETON = DEMO_SCHOOLS.findIndex((s) => s.name === "Princeton");
+  it("finds a firm that arrived under another list's slug", async () => {
+    await db.update(t.orgs).set({ slug: "general-mills-inc" }).where(eq(t.orgs.slug, "general-mills"));
+    expect(await loadDemoSchool(db, PRINCETON, { perSchool: 20 })).toBe(20);
+    expect(await db.select().from(t.orgs).where(eq(t.orgs.slug, "general-mills"))).toHaveLength(0);
+  });
+
+  it("adds a firm that isn't in the database from the seed files", async () => {
+    await db.delete(t.orgs).where(eq(t.orgs.slug, "general-mills"));
+    expect(await loadDemoSchool(db, PRINCETON, { perSchool: 20 })).toBe(20);
+    const [gm] = await db.select().from(t.orgs).where(eq(t.orgs.slug, "general-mills"));
+    expect(gm.name).toBe("General Mills");
   });
 });

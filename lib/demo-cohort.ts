@@ -12,7 +12,10 @@
 // delete. Deterministic: the same school and seed always give the same people.
 import { like, sql, inArray } from "drizzle-orm";
 import * as t from "../db/schema";
+import firmsFile from "../db/seed/firms.json";
+import taxonomyFile from "../db/seed/taxonomy.json";
 import { type Db, rowsOf } from "./db";
+import { slugify } from "./slug";
 import { GPA_BANDS, INTERESTS } from "./taxonomy";
 
 export const DEMO_EMAIL_DOMAIN = "demo.aheadways.invalid";
@@ -780,6 +783,47 @@ export async function loadDemoSchool(db: Db, schoolIndex: number, opts: { perSch
   return db.transaction((tx) => writeDemoSchool(tx as unknown as Db, schoolIndex, opts));
 }
 
+/**
+ * Employer ids for every firm a school's demo people can name. Matches the firm's slug, then its name or an
+ * alias written as a slug, because on a database where a firm arrived first from another list (SEC, the
+ * internship feed) it keeps that list's slug ("general-mills-inc") under the curated name. A firm that
+ * isn't there at all is added from the same seed files `npm run db:seed` uses (D-075).
+ */
+async function demoOrgIds(db: Db, careers: DemoCareer[]): Promise<Map<string, number>> {
+  const wanted = new Set<string>([...SCHOOL_ORGS, ...Object.values(POOLS).flat()]);
+  for (const c of careers) {
+    for (const s of c.stints) wanted.add(s.org);
+    for (const o of c.path.offer.orgs) wanted.add(o);
+    for (const [, o] of c.path.noOffer) if (o !== "same" && !o.startsWith("@")) wanted.add(o);
+  }
+  const read = async () => {
+    const rows = await db.select({ id: t.orgs.id, slug: t.orgs.slug, name: t.orgs.name, aliases: t.orgs.aliases, source: t.orgs.source }).from(t.orgs);
+    const ids = new Map(rows.map((o) => [o.slug, o.id]));
+    // Curated and taxonomy names win over imported and auto-added ones that slug the same way.
+    const rank = (src: string) => (src === "curated" ? 0 : src === "auto" ? 2 : 1);
+    for (const o of rows.sort((a, b) => rank(a.source) - rank(b.source))) {
+      for (const n of [o.name, ...(o.aliases ?? [])]) if (slugify(n) && !ids.has(slugify(n))) ids.set(slugify(n), o.id);
+    }
+    return ids;
+  };
+  let ids = await read();
+  const missing = [...wanted].filter((slug) => !ids.has(slug));
+  if (missing.length) {
+    type TaxOrg = [string, string, string | null, string | null, string[], string?];
+    const seeds = new Map<string, { name: string; type: string; naics2: string | null; aliases: string[] }>();
+    for (const [name, type, naics2, , aliases, slug] of taxonomyFile.orgs as TaxOrg[]) seeds.set(slug ?? slugify(name), { name, type, naics2, aliases });
+    for (const [name, type, naics2, aliases] of firmsFile.firms as [string, string, string | null, string[]][]) if (!seeds.has(slugify(name))) seeds.set(slugify(name), { name, type, naics2, aliases });
+    const adds = missing.flatMap((slug) => (seeds.has(slug) ? [{ ...seeds.get(slug)!, slug, type: seeds.get(slug)!.type as never, source: "curated" as const }] : []));
+    if (adds.length) {
+      await db.insert(t.orgs).values(adds).onConflictDoNothing();
+      ids = await read();
+    }
+    const still = missing.filter((slug) => !ids.has(slug));
+    if (still.length) throw new Error(`demo cohort: these employers aren't in the database or the seed files: ${still.join(", ")}`);
+  }
+  return ids;
+}
+
 /** Which demo schools (indexes into DEMO_SCHOOLS) have people loaded, from the reserved email addresses. */
 export async function demoSchoolsLoaded(db: Db): Promise<number[]> {
   const rows = rowsOf<{ i: number }>(await db.execute(sql`select distinct substring(email from 6 for 2)::int as i from users where email like ${"demo-%@" + DEMO_EMAIL_DOMAIN} order by 1`));
@@ -793,8 +837,8 @@ async function writeDemoSchool(db: Db, schoolIndex: number, opts: { perSchool?: 
   await db.delete(t.users).where(like(t.users.email, `${emailPrefix(schoolIndex)}%@${DEMO_EMAIL_DOMAIN}`));
   if (schoolId === null) return 0;
 
-  const orgRows = await db.select({ id: t.orgs.id, slug: t.orgs.slug }).from(t.orgs);
-  const orgs = new Map(orgRows.map((o) => [o.slug, o.id]));
+  const careers = simulateSchool(schoolIndex, opts);
+  const orgs = await demoOrgIds(db, careers);
   const roles = new Map((await db.select({ id: t.roles.id, slug: t.roles.slug }).from(t.roles)).map((r) => [r.slug, r.id]));
   const tracks = new Map((await db.select({ id: t.tracks.id, slug: t.tracks.slug }).from(t.tracks)).map((r) => [r.slug, r.id]));
   const cities = new Map((await db.select({ id: t.cities.id, name: t.cities.name }).from(t.cities)).map((c) => [c.name, c.id]));
@@ -805,7 +849,6 @@ async function writeDemoSchool(db: Db, schoolIndex: number, opts: { perSchool?: 
     return v;
   };
   const nowYear = opts.nowYear ?? 2026;
-  const careers = simulateSchool(schoolIndex, opts);
   const rng = mulberry32((opts.seed ?? 2026) * 31 + schoolIndex * 7);
   const pickN = <T>(items: readonly T[], k: number) => [...items].sort(() => rng() - 0.5).slice(0, k);
   const date = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}-${String(1 + Math.floor(rng() * 27)).padStart(2, "0")}`;
