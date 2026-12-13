@@ -349,7 +349,7 @@ export function distOf(people: Person[], keysOf: (p: Person) => DistKey[]): Safe
 
 export type Rate = { status: "ok"; pct: number; lo: number; hi: number; band: CountBand } | { status: "suppressed"; message: string };
 /** A share with a 90% interval (Jeffreys prior on verification-weighted counts). Suppressed under K_MIN verified. */
-export function rateOf(people: Person[], hit: (p: Person) => boolean): Rate {
+export function rateOf<T extends { verified: boolean }>(people: T[], hit: (p: T) => boolean): Rate {
   const verified = people.filter((p) => p.verified).length;
   if (verified < K_MIN) return { status: "suppressed", message: SUPPRESSED_MESSAGE };
   const hits = people.filter(hit);
@@ -362,7 +362,7 @@ export function rateOf(people: Person[], hit: (p: Person) => boolean): Rate {
 
 export type BandStat = { status: "ok"; median: string; band: CountBand } | { status: "suppressed"; message: string };
 /** Median of a banded value (pay, hours) over verified people who reported it. */
-export function medianBandOf(people: Person[], valueOf: (p: Person) => string | null | undefined, order: readonly string[]): BandStat {
+export function medianBandOf<T extends { verified: boolean }>(people: T[], valueOf: (p: T) => string | null | undefined, order: readonly string[]): BandStat {
   const vals = people.filter((p) => p.verified).map(valueOf).filter((x): x is string => Boolean(x) && order.includes(x as string));
   if (vals.length < K_MIN) return { status: "suppressed", message: SUPPRESSED_MESSAGE };
   const idx = vals.map((v) => order.indexOf(v)).sort((a, b) => a - b);
@@ -373,7 +373,7 @@ export const medianHours = (people: Person[], f: (p: Person) => string | null | 
 
 export type NumStat = { status: "ok"; value: number; band: CountBand } | { status: "suppressed"; message: string };
 /** Median of a number (years, 1-5 scores) over verified people, rounded to 0.5. */
-export function medianOf(people: Person[], valueOf: (p: Person) => number | null | undefined): NumStat {
+export function medianOf<T extends { verified: boolean }>(people: T[], valueOf: (p: T) => number | null | undefined): NumStat {
   const vals = people.filter((p) => p.verified).map(valueOf).filter((x): x is number => typeof x === "number" && Number.isFinite(x)).sort((a, b) => a - b);
   if (vals.length < K_MIN) return { status: "suppressed", message: SUPPRESSED_MESSAGE };
   const mid = vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2;

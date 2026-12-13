@@ -3,18 +3,22 @@ import Link from "next/link";
 import { CensusPanel } from "./CensusPanel";
 import { CopyLink } from "./CopyLink";
 import { BAND_TEXT, Ref } from "./Distribution";
+import { FieldBreakdownTable, FieldDrill, PeopleFilterForm } from "./FieldBreakdown";
 import { Breakdown, DemoBanner, Fact, NotEnough, RateFigure, ReliabilityLine, Section } from "./Insight";
 import type { CampusReport } from "@/lib/campus";
+import { exploreHref, isFiltered, type PeopleFilter } from "@/lib/explore";
 
 const dash = (v: string) => v.replace(/(\d)-(\d)/g, "$1–$2");
 
 export function CampusView({
-  report, schoolName, schoolSlug, classYear, invite, full, pseo, club = false,
+  report, schoolName, schoolSlug, classYear, invite, full, pseo, club = false, explore,
 }: {
   report: CampusReport; schoolName: string; schoolSlug: string; classYear: number | null; invite: string; full: boolean;
   pseo: { items: { label: string; pct: number }[]; source: string; cohort: string } | null;
   club?: boolean; // a club's placements page (D-058): same tables, club wording, no class pages
+  explore?: { filter: PeopleFilter; majors: { value: string; label: string }[]; aims: { value: string; label: string }[]; path: string }; // "people like me" (D-076)
 }) {
+  const fieldHref = explore && full ? (k: string) => exploreHref(explore.path, explore.filter, k) : undefined;
   const limit = full ? undefined : 3;
   const ok = report.reliability.status === "ok";
   const who = classYear ? `the class of ${classYear}` : schoolName;
@@ -49,12 +53,21 @@ export function CampusView({
               </Section>
             ) : null}
 
-            <Section title="First employers" tag="observed" lede="Employers with fewer than 15 verified people anywhere are grouped by type.">
-              <Breakdown dist={report.employers} limit={limit} head="Employer" />
-            </Section>
-
-            <Section title="First roles" tag="observed">
-              <Breakdown dist={report.firstRoles} limit={limit} head="Role" />
+            <Section title="First jobs" tag="observed" lede="The field of each first job after graduating, with the employers and roles inside it, and how it went. Open a field to see where people went after it.">
+              {explore ? (
+                <PeopleFilterForm
+                  filter={explore.filter}
+                  majors={explore.majors}
+                  aims={explore.aims}
+                  showTier={false}
+                  clearHref={explore.path}
+                  note={isFiltered(explore.filter) ? "Filters apply to the whole page." : undefined}
+                />
+              ) : null}
+              <FieldBreakdownTable data={report.firstJobs} limit={limit} caption={`First jobs of ${who}, by field`} fieldHref={fieldHref} />
+              {report.firstJobsDrill && explore && full ? (
+                <FieldDrill drill={report.firstJobsDrill} backHref={exploreHref(explore.path, explore.filter)} context={`as a first job, ${who}`} />
+              ) : null}
             </Section>
 
             {report.ambitions.length ? (
@@ -67,14 +80,14 @@ export function CampusView({
               </Section>
             ) : null}
 
-            {report.byTrack.some((t) => t.instead.status === "ok") ? (
+            {report.byTrack.some((t) => t.insteadFields.status === "ok") ? (
               <Section title="Plan B: where people went when it didn't work out" tag="observed">
                 {report.byTrack
-                  .filter((t) => t.instead.status === "ok")
+                  .filter((t) => t.insteadFields.status === "ok")
                   .map((t) => (
                     <div key={t.trackId} className="space-y-2">
                       <h3 className="font-sans text-base font-semibold">After no {t.track} offer</h3>
-                      <Breakdown dist={t.instead} limit={limit} head="Next role" />
+                      <FieldBreakdownTable data={t.insteadFields} limit={limit} caption={`Where people from ${who} went after no ${t.track} offer`} goalLabel={t.track} />
                       {!club && t.slug ? (
                         <Link href={`/reports/${schoolSlug}/${t.slug}`} className="inline-block text-sm font-semibold text-accent-ink underline">
                           Share this as a report card

@@ -2,6 +2,8 @@
 import {
   type Cohort, type Person, type Rate, bandRangeOf, distOf, firstJob, orgTypeLabel, rateOf, reliability, roleKeyUp, employerKeyUp,
 } from "./cohort";
+import { drillInto, exploreMoves } from "./breakdown";
+import { filterPeople, firstJobMoves, movesAfterNoOffer, NO_FILTER, type PeopleFilter } from "./explore";
 import { K_MIN, type SafeDistribution } from "./privacy";
 import { COMP_BANDS } from "./taxonomy";
 
@@ -13,12 +15,14 @@ const aims = (cohort: Cohort, p: Person) =>
   [...new Set([...p.facts.attempts.map((a) => a.trackId), ...p.facts.intents.map((i) => i.trackId), ...p.facts.apps.map((a) => a.trackId).filter((x): x is number => x !== null)])]
     .map((id) => cohort.tracks.get(id)?.name);
 
-export function campusReport(cohort: Cohort, schoolId: number, classYear: number | null = null, now = new Date()) {
-  return groupReport(cohort, cohort.people.filter((p) => p.schoolId === schoolId), classYear, now);
+/** opts.filter narrows to people like the reader (major, GPA; D-076); opts.field opens one first-job field. */
+export function campusReport(cohort: Cohort, schoolId: number, classYear: number | null = null, now = new Date(), opts: { filter?: PeopleFilter; field?: string | null } = {}) {
+  return groupReport(cohort, cohort.people.filter((p) => p.schoolId === schoolId), classYear, now, opts);
 }
 
 /** The same report for any group of people: a school, or a club's members (D-058). */
-export function groupReport(cohort: Cohort, all: Person[], classYear: number | null = null, now = new Date()) {
+export function groupReport(cohort: Cohort, everyone: Person[], classYear: number | null = null, now = new Date(), opts: { filter?: PeopleFilter; field?: string | null } = {}) {
+  const all = filterPeople(everyone, opts.filter ?? NO_FILTER);
   const people = classYear ? all.filter((p) => p.gradYear === classYear) : all;
   const rel = reliability(people);
   const verified = people.filter((p) => p.verified).length;
@@ -41,6 +45,8 @@ export function groupReport(cohort: Cohort, all: Person[], classYear: number | n
         const pos = a.next !== null ? p.facts.positions[a.next] : firstJob(p);
         return [pos ? roleKeyUp(pos) : null];
       }),
+      // Where the rest went, by field with employers and roles inside, and who got back to the goal (D-076).
+      insteadFields: exploreMoves(cohort, movesAfterNoOffer(people, trackId), { goalFamily: cohort.tracks.get(trackId)?.targetFamily ?? null }),
     };
   });
 
@@ -73,6 +79,8 @@ export function groupReport(cohort: Cohort, all: Person[], classYear: number | n
   const nextMilestone = MILESTONES.find((m) => m > verified) ?? null;
   const prevMilestone = [...MILESTONES].reverse().find((m) => m <= verified) ?? 0;
 
+  const firstMoves = firstJobMoves(people);
+  const firstJobs = exploreMoves(cohort, firstMoves);
   return {
     people: people.length,
     reliability: rel,
@@ -86,6 +94,8 @@ export function groupReport(cohort: Cohort, all: Person[], classYear: number | n
       const j = firstJob(p);
       return [j ? roleKeyUp(j) : null];
     }),
+    firstJobs, // field → employers → roles, with how each went (D-076)
+    firstJobsDrill: drillInto(cohort, firstMoves, firstJobs, opts.field),
     ambitions,
     timeline: distOf(people, (p) => p.facts.apps.map((a) => (a.month ? MONTHS[Number(a.month.slice(5, 7)) - 1] : null))),
     pay: bandRangeOf(people, (p) => firstJob(p)?.comp, COMP_BANDS),

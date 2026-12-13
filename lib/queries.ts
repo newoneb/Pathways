@@ -82,6 +82,8 @@ export type ExitsView =
   | { status: "rolled_up"; orgName: string; orgType: string; orgTypeLabel: string; groupName?: string; dateline: string[] }
   | {
       status: "ok";
+      orgId: number;
+      groupId: number | null;
       orgName: string;
       orgSlug: string;
       orgTypeLabel: string;
@@ -116,6 +118,8 @@ export async function getExits(db: Db, orgSlug: string, groupSlug?: string): Pro
   const { dist, gradSchool } = await destinationsFrom(db, node);
   return {
     status: "ok",
+    orgId: org.id,
+    groupId: group?.id ?? null,
     orgName: org.name,
     orgSlug: org.slug,
     orgTypeLabel: typeLabel,

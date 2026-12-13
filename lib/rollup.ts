@@ -204,3 +204,25 @@ export function rollupLabel(key: string, sibling: boolean): string {
 
 /** What the leftover row is called once every nameable group has been taken out. */
 export const LEFTOVER_LABEL = "Everything else (each fewer than five people)";
+
+// ---------- Fields for the "where they went" breakdown (D-076) ----------
+/**
+ * The field a move lands in: the role's field ("field:pe" → "Private equity and growth equity") when the
+ * title has one, otherwise the kind of employer ("type:bank" → "Banks") for generic titles like "Analyst".
+ */
+export function moveField(family: string, orgType: string): { key: string; label: string; sector: Sector | null } {
+  const field = FIELD_OF_FAMILY[family.toLowerCase()];
+  if (field) return { key: `field:${field}`, label: FIELDS[field].name, sector: FIELDS[field].sector };
+  const sector = SECTOR_OF_TYPE[orgType as OrgType] ?? null;
+  if (orgType && orgType !== "other" && orgType !== "*") return { key: `type:${orgType}`, label: ORG_TYPE_PLURALS[orgType as OrgType] ?? orgType, sector };
+  return { key: "other", label: "Other roles", sector };
+}
+/** Label and sector for a field key made by moveField. */
+export function fieldInfo(key: string): { label: string; sector: Sector | null } {
+  const [kind, id] = key.split(":");
+  if (kind === "field" && id in FIELDS) return { label: FIELDS[id as FieldId].name, sector: FIELDS[id as FieldId].sector };
+  if (kind === "type") return { label: ORG_TYPE_PLURALS[id as OrgType] ?? id, sector: SECTOR_OF_TYPE[id as OrgType] ?? null };
+  return { label: "Other roles", sector: null };
+}
+/** "Other finance": fields too small to list on their own, counted together within their sector. */
+export const sectorOtherLabel = (id: Sector) => SECTORS[id].other;

@@ -3,15 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DecisionPrompt } from "@/components/DecisionPrompt";
 import { Distribution } from "@/components/Distribution";
+import { FieldBreakdownTable, FieldDrill, PeopleFilterForm, RoutesBack } from "@/components/FieldBreakdown";
 import { PageHead } from "@/components/ExitsView";
 import { getDb } from "@/lib/db";
 import { countEvent } from "@/lib/events";
+import { exploreHref, explorePlanB, isFiltered } from "@/lib/explore";
 import { getPlanB } from "@/lib/queries";
 import { hasFullAccess } from "@/lib/session";
 import { GPA_BANDS, GPA_LABELS, TIER_LABELS } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ track: string }>; searchParams: Promise<{ tier?: string; gpa?: string }> };
+type Props = { params: Promise<{ track: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
 const parseTier = (v?: string) => (v && /^[0-4]$/.test(v) ? Number(v) : null);
 
@@ -33,46 +35,50 @@ export default async function PlanBPage({ params, searchParams }: Props) {
   if (view.status === "not_found") notFound();
   const full = await hasFullAccess();
   if (!full) await countEvent(db, "wall_view");
-  const filtered = view.tier !== null || Boolean(view.gpa);
+  const ex = await explorePlanB(db, view.track.id, sp);
+  const path = `/plan-b/${view.track.slug}`;
+  const fieldHref = full ? (k: string) => exploreHref(path, ex.filter, k) : undefined;
   return (
     <article>
       <PageHead title={`Didn't get ${view.track.name}? Here's where people went next.`} dateline={["Plan B", "People who recruited, got no offer, and moved on"]} />
 
-      <form method="get" className="mt-8 flex flex-wrap items-end gap-3 border-y border-rule py-4">
-        <label className="min-w-44 flex-1 sm:flex-none">
-          <span className="label">School tier</span>
-          <select name="tier" defaultValue={view.tier ?? ""} className="field">
-            <option value="">All schools</option>
-            {[1, 2, 3, 4].map((t) => (
-              <option key={t} value={t}>
-                {TIER_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="min-w-44 flex-1 sm:flex-none">
-          <span className="label">GPA band</span>
-          <select name="gpa" defaultValue={view.gpa ?? ""} className="field">
-            <option value="">All GPAs</option>
-            {GPA_BANDS.map((g) => (
-              <option key={g} value={g}>
-                {GPA_LABELS[g]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="btn">Filter</button>
-        {filtered ? (
-          <Link href={`/plan-b/${view.track.slug}`} className="btn-quiet text-ink-2">
-            Clear filters
-          </Link>
-        ) : null}
-      </form>
+      <PeopleFilterForm
+        filter={ex.filter}
+        majors={ex.majors}
+        aims={ex.aims.filter((a) => a.value !== String(view.track.id))}
+        clearHref={path}
+        note={ex.filter.major || ex.filter.aim ? "Major and goal filters apply to the field tables; the outcome and role tables use school tier and GPA." : undefined}
+      />
 
       <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-12">
           <section>
             <h2 className="section-head">Where people with no offer went next</h2>
+            <p className="note mt-1">By field, with the employers and roles inside each.</p>
+            <div className="mt-4">
+              <FieldBreakdownTable
+                data={ex.fields}
+                limit={full ? undefined : 3}
+                caption={`Fields people moved into after no offer in ${view.track.name}`}
+                fieldHref={fieldHref}
+                goalLabel={ex.goalFamily ? view.track.name : undefined}
+              />
+            </div>
+            {ex.drill && full ? (
+              <FieldDrill drill={ex.drill} backHref={exploreHref(path, ex.filter)} context={`after no offer in ${view.track.name}`} goalLabel={ex.goalFamily ? view.track.name : undefined} />
+            ) : null}
+          </section>
+          {ex.goalFamily && full ? (
+            <section>
+              <h2 className="section-head">Which first jobs led back to {view.track.name}</h2>
+              <p className="note mt-1">The same fields, ranked by how often people in them later got into {view.track.name}.</p>
+              <div className="mt-4">
+                <RoutesBack data={ex.fields} goalLabel={view.track.name} fieldHref={fieldHref} />
+              </div>
+            </section>
+          ) : null}
+          <section>
+            <h2 className="section-head">Every next role</h2>
             <div className="mt-4">
               <Distribution dist={view.noOffer} limit={full ? undefined : 3} caption={`Next roles after no offer in ${view.track.name}`} />
             </div>

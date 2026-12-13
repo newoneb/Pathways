@@ -2,8 +2,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CensusPanel } from "./CensusPanel";
+import { FieldBreakdownTable, FieldDrill, PeopleFilterForm } from "./FieldBreakdown";
 import { BAND_TEXT, Distribution, Ref, Suppressed } from "./Distribution";
 import { Sankey } from "./Sankey";
+import { type Explore, exploreHref, isFiltered } from "@/lib/explore";
 import type { ExitsView as View, NodeSummary } from "@/lib/queries";
 
 const FREE_ITEMS = 3;
@@ -48,31 +50,50 @@ export function ExitsBody({
   view,
   full,
   census,
+  explore,
+  path,
 }: {
   view: Extract<View, { status: "ok" }>;
   full: boolean;
   census: { items: { label: string; pct: number }[]; source: string; quarter: string; sector: string } | null;
+  explore: Explore; // fields with details, filters and the opened field (D-076)
+  path: string; // this page's path, for filter and field links
 }) {
   const title = view.groupName ? `${view.orgName}, ${view.groupName}` : view.orgName;
   const dest = view.destinations;
+  const fields = explore.fields;
+  const fieldHref = (key: string) => exploreHref(path, explore.filter, key);
+  // The flow chart follows the fields (D-076); the roles table below still lists every next role.
   const flows =
-    dest.status === "ok"
+    fields.status === "ok"
       ? [
-          ...dest.items.slice(0, full ? 8 : FREE_ITEMS).map((i) => ({ label: i.label, pct: i.pct })),
-          ...(full && dest.other ? [{ label: "Everything else", pct: dest.other.pct }] : []),
+          ...fields.rows.slice(0, full ? 8 : FREE_ITEMS).map((r) => ({ label: r.label, pct: r.pct })),
+          ...(full && fields.other ? [{ label: "Everything else", pct: fields.other.pct }] : []),
         ]
-      : [];
+      : dest.status === "ok"
+        ? dest.items.slice(0, full ? 8 : FREE_ITEMS).map((i) => ({ label: i.label, pct: i.pct }))
+        : [];
   return (
     <article>
       <PageHead title={`Where people go after ${title}`} dateline={view.dateline} />
       <div className="mt-10 grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
-          <h2 className="section-head">Next roles</h2>
-          {flows.length >= 2 ? <Sankey source={title} flows={flows} /> : null}
+          <h2 className="section-head">Where they went next</h2>
+          <p className="note mt-1">
+            By field, with the employers and roles inside each, and how it went. A move to another job at {view.orgName} counts too. Open a field to see
+            where people went after it.
+          </p>
+          <PeopleFilterForm filter={explore.filter} majors={explore.majors} aims={explore.aims} clearHref={path} note={isFiltered(explore.filter) ? "Filters apply to this table and the one you open from it." : undefined} />
+          {flows.length >= 2 && !isFiltered(explore.filter) ? <Sankey source={title} flows={flows} /> : null}
+          <div className="mt-4">
+            <FieldBreakdownTable data={fields} limit={full ? undefined : FREE_ITEMS} caption={`Fields people moved into after ${title}`} fieldHref={full ? fieldHref : undefined} />
+          </div>
+          {view.gradSchool ? <p className="mt-4">{view.gradSchool.pct}% went to graduate school next.</p> : null}
+          {explore.drill && full ? <FieldDrill drill={explore.drill} backHref={exploreHref(path, explore.filter)} context={`after ${title}`} /> : null}
+          <h2 className="section-head mt-12">Every next role</h2>
           <div className="mt-4">
             <Distribution dist={dest} limit={full ? undefined : FREE_ITEMS} caption={`Next roles after ${title}`} />
           </div>
-          {view.gradSchool ? <p className="mt-4">{view.gradSchool.pct}% went to graduate school next.</p> : null}
         </div>
         <aside className="space-y-8">
           <Facts s={view.summary} />
