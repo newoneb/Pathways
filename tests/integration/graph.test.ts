@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as t from "../../db/schema";
 import { parseAi } from "../../lib/ai";
 import { campusReport } from "../../lib/campus";
-import { loadCohort, type Person } from "../../lib/cohort";
+import { loadCohort, readCohortSnapshot, type Person } from "../../lib/cohort";
 import { compareOptions, parseOptions, resolveOptions } from "../../lib/compare";
 import type { Db } from "../../lib/db";
 import { confirmOwnProfile, createBasicProfile, saveLink } from "../../lib/profile";
@@ -44,8 +44,9 @@ describe("anonymous cohort snapshot", () => {
     const people = await addMany(db, 6, { school: "university-of-chicago", gradYear: 2020, positions: [["investment-banking-analyst", "evercore", 2020]], attempt: { track: "investment-banking", outcome: "offer_accepted", nextIndex: 0 } });
     await db.update(t.profiles).set({ reviewStatus: "rejected" }).where(eq(t.profiles.id, people[0].profileId));
     await recompute(db, { now: NOW });
-    const rows = await db.select().from(t.cohortFacts);
+    const rows = await readCohortSnapshot(db);
     expect(rows).toHaveLength(5);
+    expect(await db.select().from(t.cohortFacts)).toHaveLength(0); // the old per-person copy is emptied (D-075)
     const text = JSON.stringify(rows);
     for (const p of people) {
       expect(text).not.toContain(p.userId);

@@ -114,9 +114,21 @@ function monthLabel(m: string | null, thisYear: number): string | null {
   return new Date(Date.UTC(y, mm - 1, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" }) + (y !== thisYear ? ` ${y}` : "");
 }
 
-/** The board for a cycle, optionally narrowed to a field (track slug) or a firm-name search. */
-export async function board(db: Db, cycle: number, opts: { field?: string | null; q?: string | null; today?: string } = {}): Promise<BoardRow[]> {
-  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+// The cycle's postings, stage facts and firms, kept for a few minutes per server instance (D-075). Every view
+// of the home page and /live used to read every posting of the cycle; the watcher updates them hourly and
+// stage facts change only at a recompute, so a short cache shows the same board for a fraction of the reads.
+// Writers in this process call forgetBoard(); other instances catch up within BOARD_TTL_MS.
+const BOARD_TTL_MS = 5 * 60 * 1000;
+type BoardBase = Awaited<ReturnType<typeof readBoardBase>>;
+const boardHolder = globalThis as unknown as { __exitsBoard?: WeakMap<object, Map<number, { at: number; gen: number; base: Promise<BoardBase> }>>; __exitsBoardGen?: number };
+const boardCache = (boardHolder.__exitsBoard ??= new WeakMap());
+
+/** Drops cached boards in this server instance, after a posting or stage-fact write. */
+export function forgetBoard() {
+  boardHolder.__exitsBoardGen = (boardHolder.__exitsBoardGen ?? 0) + 1;
+}
+
+async function readBoardBase(db: Db, cycle: number) {
   const posted = await db
     .select({ id: t.postings.id, orgId: t.postings.orgId, title: t.postings.title, status: t.postings.status, deadline: t.postings.deadline, opensOn: t.postings.opensOn, url: t.postings.url, track: t.tracks.name, trackSlug: t.tracks.slug })
     .from(t.postings)
@@ -125,6 +137,33 @@ export async function board(db: Db, cycle: number, opts: { field?: string | null
     .orderBy(asc(t.postings.deadline));
   const facts = await db.select().from(t.stageFacts).where(eq(t.stageFacts.cycleYear, cycle));
   const trackedOrgs = facts.filter((f) => f.stage === TRACKING && f.month === null && f.people >= K_MIN).map((f) => f.orgId);
+  const orgs = await boardOrgs(db, [...new Set([...posted.map((p) => p.orgId), ...trackedOrgs])]);
+  return { posted, facts, trackedOrgs, orgs };
+}
+
+async function boardOrgs(db: Db, ids: number[]) {
+  const out = new Map<number, { id: number; name: string; slug: string; type: string; aliases: string[] | null }>();
+  for (let i = 0; i < ids.length; i += 1000) {
+    for (const o of await db.select({ id: t.orgs.id, name: t.orgs.name, slug: t.orgs.slug, type: t.orgs.type, aliases: t.orgs.aliases }).from(t.orgs).where(inArray(t.orgs.id, ids.slice(i, i + 1000)))) out.set(o.id, o);
+  }
+  return out;
+}
+
+function boardBase(db: Db, cycle: number): Promise<BoardBase> {
+  const gen = boardHolder.__exitsBoardGen ?? 0;
+  const byCycle = boardCache.get(db) ?? boardCache.set(db, new Map()).get(db)!;
+  const hit = byCycle.get(cycle);
+  if (hit && hit.gen === gen && Date.now() - hit.at < BOARD_TTL_MS) return hit.base;
+  const base = readBoardBase(db, cycle);
+  byCycle.set(cycle, { at: Date.now(), gen, base });
+  base.catch(() => byCycle.delete(cycle));
+  return base;
+}
+
+/** The board for a cycle, optionally narrowed to a field (track slug) or a firm-name search. */
+export async function board(db: Db, cycle: number, opts: { field?: string | null; q?: string | null; today?: string } = {}): Promise<BoardRow[]> {
+  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+  const { posted, facts, trackedOrgs, orgs: baseOrgs } = await boardBase(db, cycle);
   const q = opts.q?.trim().toLowerCase() || null;
   // A search also finds firms with nothing posted yet, so anyone can track or follow them (D-068).
   const searched = q
@@ -139,7 +178,8 @@ export async function board(db: Db, cycle: number, opts: { field?: string | null
     : [];
   const orgIds = [...new Set([...posted.map((p) => p.orgId), ...trackedOrgs, ...searched])];
   if (!orgIds.length) return [];
-  const orgs = new Map((await db.select({ id: t.orgs.id, name: t.orgs.name, slug: t.orgs.slug, type: t.orgs.type, aliases: t.orgs.aliases }).from(t.orgs).where(inArray(t.orgs.id, orgIds))).map((o) => [o.id, o]));
+  const missing = searched.filter((id) => !baseOrgs.has(id));
+  const orgs = missing.length ? new Map([...baseOrgs, ...(await boardOrgs(db, missing))]) : baseOrgs;
   const postedBy = new Map<number, typeof posted>();
   for (const p of posted) (postedBy.get(p.orgId) ?? postedBy.set(p.orgId, []).get(p.orgId)!).push(p);
   const factsBy = new Map<number, typeof facts>();
@@ -207,14 +247,17 @@ export async function savePosting(
   const values = { orgId, trackId: f.trackId ?? null, cycleYear: f.cycleYear, title: f.title.trim().slice(0, 160), url: f.url || null, status: f.status, opensOn: f.opensOn || null, deadline: f.deadline || null, note: f.note?.slice(0, 300) || null, updatedAt: new Date() };
   if (f.id) {
     const [row] = await db.update(t.postings).set(values).where(eq(t.postings.id, f.id)).returning({ id: t.postings.id });
+    forgetBoard();
     return row ? { ok: true, id: row.id } : { ok: false, error: "Not found." };
   }
   const [row] = await db.insert(t.postings).values({ ...values, createdBy: adminId }).returning({ id: t.postings.id });
+  forgetBoard();
   return { ok: true, id: row.id };
 }
 
 export async function deletePosting(db: Db, id: number) {
   await db.delete(t.postings).where(eq(t.postings.id, id));
+  forgetBoard();
 }
 
 export async function postingsForAdmin(db: Db, cycle: number) {

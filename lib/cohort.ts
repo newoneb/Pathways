@@ -3,6 +3,7 @@
 // Twins, offer comparison, campus census, Plan B Radar, satisfaction index, benchmarks) reads only this
 // snapshot and turns counts into display cells through lib/privacy.ts. So public numbers change only after
 // a recompute, small orgs roll up to their type, and nothing below K_MIN verified people is ever shown.
+import { brotliCompressSync, brotliDecompressSync, constants as zlib } from "node:zlib";
 import { desc, eq, inArray, isNotNull } from "drizzle-orm";
 import * as t from "../db/schema";
 import type { Db } from "./db";
@@ -37,8 +38,20 @@ export function countsAsVerified(p: { verifiedAt: Date | null; emailType: EmailT
 const STAGE_ORDER = ["interested", "networking", "applied", "online_test", "first_round", "final_round", "offer", "accepted", "declined", "rejected", "withdrawn"];
 const month = (d: string | null) => (d ? d.slice(0, 7) : null);
 
+type ProfileRow = typeof t.profiles.$inferSelect;
+type PositionRow = typeof t.positions.$inferSelect;
+/** Rows recompute has already read, so the snapshot doesn't read them a second time (D-075). */
+export type CohortPreload = {
+  profiles: Pick<ProfileRow, "id" | "schoolId" | "gradYear" | "degreeLevel" | "majorCip2" | "gpaBand" | "interests" | "provenance" | "referral">[];
+  positions: {
+    id: number; profileId: number; orgId: number; groupId: number | null; start: number; end: number | null; comp: PositionRow["compBand"]; hours: PositionRow["hoursBand"];
+    sat: PositionRow["satisfaction"]; cityId: number | null; family: string; seniority: number; orgType: (typeof t.orgs.$inferSelect)["type"];
+  }[];
+  attempts: Pick<typeof t.attempts.$inferSelect, "profileId" | "trackId" | "cycleYear" | "stageReached" | "outcome" | "nextPositionId">[];
+};
+
 /** Builds snapshot rows for the given counted profiles. Called by recompute only. */
-export async function buildCohortRows(db: Db, counted: { id: number; userId: string; verified: boolean }[]): Promise<CohortRow[]> {
+export async function buildCohortRows(db: Db, counted: { id: number; userId: string; verified: boolean }[], pre?: CohortPreload): Promise<CohortRow[]> {
   if (counted.length === 0) return [];
   const ids = counted.map((c) => c.id);
   const byId = new Map(counted.map((c) => [c.id, c]));
@@ -47,16 +60,16 @@ export async function buildCohortRows(db: Db, counted: { id: number; userId: str
     for (let i = 0; i < ids.length; i += 1000) out.push(...(await fn(ids.slice(i, i + 1000))));
     return out;
   };
-  const profiles = await chunked((part) =>
+  const profiles = pre?.profiles ?? await chunked((part) =>
     db.select({ id: t.profiles.id, schoolId: t.profiles.schoolId, gradYear: t.profiles.gradYear, degreeLevel: t.profiles.degreeLevel, majorCip2: t.profiles.majorCip2, gpaBand: t.profiles.gpaBand, interests: t.profiles.interests, provenance: t.profiles.provenance, referral: t.profiles.referral })
       .from(t.profiles).where(inArray(t.profiles.id, part)),
   );
   const tiers = new Map((await db.select({ id: t.schools.id, tier: t.schools.tierCluster }).from(t.schools).where(inArray(t.schools.id, [...new Set(profiles.map((p) => p.schoolId).filter((x): x is number => x !== null))].concat([-1])))).map((s) => [s.id, s.tier]));
-  const positions = await chunked((part) =>
+  const positions = pre?.positions ?? await chunked((part) =>
     db.select({ id: t.positions.id, profileId: t.positions.profileId, orgId: t.positions.orgId, groupId: t.positions.orgGroupId, start: t.positions.startYear, end: t.positions.endYear, comp: t.positions.compBand, hours: t.positions.hoursBand, sat: t.positions.satisfaction, cityId: t.positions.cityId, family: t.roles.family, seniority: t.roles.seniorityLevel, orgType: t.orgs.type })
       .from(t.positions).innerJoin(t.roles, eq(t.roles.id, t.positions.roleId)).innerJoin(t.orgs, eq(t.orgs.id, t.positions.orgId)).where(inArray(t.positions.profileId, part)),
   );
-  const attempts = await chunked((part) => db.select().from(t.attempts).where(inArray(t.attempts.profileId, part)));
+  const attempts = pre?.attempts ?? await chunked((part) => db.select().from(t.attempts).where(inArray(t.attempts.profileId, part)));
   const offers = await chunked((part) =>
     db.select({ profileId: t.offers.profileId, orgId: t.offers.orgId, orgType: t.orgs.type, trackId: t.offers.trackId, cycle: t.offers.cycleYear, decision: t.offers.decision, reasons: t.offers.reasons, comp: t.offers.compBand, family: t.roles.family })
       .from(t.offers).innerJoin(t.orgs, eq(t.orgs.id, t.offers.orgId)).leftJoin(t.roles, eq(t.roles.id, t.offers.roleId)).where(inArray(t.offers.profileId, part)),
@@ -97,6 +110,7 @@ export async function buildCohortRows(db: Db, counted: { id: number; userId: str
   const evBy = group(events, (e) => e.applicationId);
   const convByApp = group(convs.filter((c) => c.applicationId !== null), (c) => c.applicationId!);
   const convByUser = group(convs, (c) => c.userId);
+  const clubsByUser = group(memberships, (m) => m.userId);
 
   return profiles.map((p) => {
     const own = (posBy.get(p.id) ?? []).sort((a, b) => a.start - b.start || a.id - b.id);
@@ -119,14 +133,57 @@ export async function buildCohortRows(db: Db, counted: { id: number; userId: str
     return {
       schoolId: p.schoolId, schoolTier: p.schoolId !== null ? (tiers.get(p.schoolId) ?? null) : null, gradYear: p.gradYear, degreeLevel: p.degreeLevel, majorCip2: p.majorCip2, gpaBand: p.gpaBand,
       interests: p.interests ?? [], verified: c.verified, provenance: p.provenance, referral: p.referral,
-      clubIds: memberships.filter((m) => m.userId === c.userId).map((m) => m.clubId), facts,
+      clubIds: (clubsByUser.get(c.userId) ?? []).map((m) => m.clubId), facts,
     };
   });
 }
 
-export async function writeCohortSnapshot(db: Pick<Db, "delete" | "insert">, rows: CohortRow[]) {
-  await db.delete(t.cohortFacts);
-  for (let i = 0; i < rows.length; i += 500) await db.insert(t.cohortFacts).values(rows.slice(i, i + 500).map((r) => ({ ...r, facts: r.facts as unknown as Record<string, unknown> })));
+// ---------- The stored snapshot (D-075): one compressed blob instead of one row per person ----------
+/** Brotli at quality 7, in base64: 14.5 MB of JSON becomes 0.86 MB for 9,600 people, in about 0.2 seconds. */
+export function encodeCohort(rows: CohortRow[]): string {
+  const json = Buffer.from(JSON.stringify(rows));
+  return brotliCompressSync(json, { params: { [zlib.BROTLI_PARAM_QUALITY]: 7, [zlib.BROTLI_PARAM_SIZE_HINT]: json.length } }).toString("base64");
+}
+export function decodeCohort(data: string): CohortRow[] {
+  return JSON.parse(brotliDecompressSync(Buffer.from(data, "base64")).toString("utf8")) as CohortRow[];
+}
+
+/**
+ * Pages worth listing in the sitemap, worked out when the snapshot is written so the sitemap never has to
+ * load the whole cohort: school × graduating class, and school × goal where people tried and got no offer,
+ * each with five or more verified people. Keys are "schoolId|year" and "schoolId|trackId".
+ */
+export type CohortPages = { classes: string[]; reports: string[] };
+export function cohortPages(rows: Pick<CohortRow, "verified" | "schoolId" | "gradYear" | "facts">[]): CohortPages {
+  const classes = new Map<string, number>();
+  const missed = new Map<string, number>();
+  for (const p of rows) {
+    if (!p.verified || p.schoolId === null) continue;
+    classes.set(`${p.schoolId}|${p.gradYear}`, (classes.get(`${p.schoolId}|${p.gradYear}`) ?? 0) + 1);
+    for (const tid of new Set(p.facts.attempts.filter((a) => a.outcome === "no_offer").map((a) => a.trackId))) missed.set(`${p.schoolId}|${tid}`, (missed.get(`${p.schoolId}|${tid}`) ?? 0) + 1);
+  }
+  const atLeast5 = (m: Map<string, number>) => [...m].filter(([, n]) => n >= 5).map(([k]) => k);
+  return { classes: atLeast5(classes), reports: atLeast5(missed) };
+}
+
+export async function writeCohortSnapshot(db: Pick<Db, "delete" | "insert">, rows: CohortRow[], runId: number) {
+  await db.delete(t.cohortSnapshots);
+  await db.insert(t.cohortSnapshots).values({ runId, people: rows.length, data: encodeCohort(rows), pages: cohortPages(rows) });
+  await db.delete(t.cohortFacts); // the old one-row-per-person copy; read only until the first snapshot exists
+}
+
+/** The latest snapshot's rows, or the old cohort_facts rows on a database no new recompute has run on yet. */
+export async function readCohortSnapshot(db: Pick<Db, "select">): Promise<CohortRow[]> {
+  const [snap] = await db.select({ data: t.cohortSnapshots.data }).from(t.cohortSnapshots).orderBy(desc(t.cohortSnapshots.runId)).limit(1);
+  if (snap) return decodeCohort(snap.data);
+  const rows = await db.select().from(t.cohortFacts);
+  return rows.map(({ id: _id, ...r }) => ({ ...r, facts: r.facts as unknown as Facts, interests: r.interests ?? [], clubIds: r.clubIds ?? [] }));
+}
+
+/** The sitemap's page keys without loading the cohort (null before the first snapshot). */
+export async function snapshotPages(db: Pick<Db, "select">): Promise<CohortPages | null> {
+  const [snap] = await db.select({ pages: t.cohortSnapshots.pages }).from(t.cohortSnapshots).orderBy(desc(t.cohortSnapshots.runId)).limit(1);
+  return snap?.pages ?? null;
 }
 
 // ---------- Loading (cached per recompute run) ----------
@@ -151,8 +208,8 @@ export async function loadCohort(db: Db): Promise<Cohort> {
   const key = `${runId}:${run?.finishedAt?.getTime() ?? 0}`;
   const hit = cache.get(db);
   if (hit && hit.key === key) return hit.cohort;
-  const rows = await db.select().from(t.cohortFacts);
-  const people: Person[] = rows.map((r) => ({ ...r, facts: r.facts as unknown as Facts, interests: r.interests ?? [], w: r.verified ? 1 : 0.25 }));
+  const rows = await readCohortSnapshot(db);
+  const people: Person[] = rows.map((r) => ({ ...r, interests: r.interests ?? [], w: r.verified ? 1 : 0.25 }));
   const orgIds = new Set<number>();
   const orgPeople = new Map<number, number>();
   for (const p of people) {

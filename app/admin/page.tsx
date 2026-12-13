@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { AdminNav } from "@/components/AdminNav";
 import { DemoPanel } from "@/components/DemoPanel";
-import { DEMO_SCHOOLS, countDemo } from "@/lib/demo-cohort";
+import { DEMO_SCHOOLS, countDemo, demoSchoolsLoaded, resolveDemoSchools } from "@/lib/demo-cohort";
 import { DEMO_MODE, demoInNumbers, getSetting } from "@/lib/settings";
 import { isAdmin, metrics, openFlags, orgList, pendingNormalizations, sampleCensus, taxonomyCounts } from "@/lib/admin";
 import { getDb } from "@/lib/db";
@@ -28,6 +28,7 @@ export default async function AdminPage() {
     );
   }
   const [m, flags, queue, counts, census, orgs, last, demoPeople, demoMode, demoShown] = await Promise.all([metrics(db), openFlags(db), pendingNormalizations(db), taxonomyCounts(db), sampleCensus(db), orgList(db), lastRecompute(db), countDemo(db), getSetting(db, DEMO_MODE), demoInNumbers(db)]);
+  const [demoLoaded, demoResolved] = await Promise.all([demoSchoolsLoaded(db), resolveDemoSchools(db)]);
   return (
     <div className="space-y-8">
       <h1 className="headline">Admin</h1>
@@ -60,7 +61,7 @@ export default async function AdminPage() {
       <section className={box}>
         <h2 className="text-2xl">Demo data</h2>
         <div className="mt-3">
-          <DemoPanel initial={{ people: demoPeople, mode: demoMode === "on", inNumbers: demoShown, schools: DEMO_SCHOOLS.length }} />
+          <DemoPanel initial={{ people: demoPeople, mode: demoMode === "on", inNumbers: demoShown, schools: DEMO_SCHOOLS.length, schoolsAvailable: demoResolved.filter((id) => id !== null).length, schoolsLoaded: demoLoaded.length }} />
         </div>
       </section>
 

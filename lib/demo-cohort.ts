@@ -773,9 +773,20 @@ const emailPrefix = (schoolIndex: number) => `demo-${String(schoolIndex).padStar
 /**
  * Writes (or rewrites) one school's demo students. Re-running a school replaces its students, so a load
  * that stopped halfway can simply run again. Returns how many people were written (0 if the school isn't
- * in this database's directory).
+ * in this database's directory). One transaction per school (D-075): a load cut off by the server's time
+ * limit leaves nothing behind, so a school with demo people is always complete and a resumed load skips it.
  */
 export async function loadDemoSchool(db: Db, schoolIndex: number, opts: { perSchool?: number; seed?: number; nowYear?: number } = {}): Promise<number> {
+  return db.transaction((tx) => writeDemoSchool(tx as unknown as Db, schoolIndex, opts));
+}
+
+/** Which demo schools (indexes into DEMO_SCHOOLS) have people loaded, from the reserved email addresses. */
+export async function demoSchoolsLoaded(db: Db): Promise<number[]> {
+  const rows = rowsOf<{ i: number }>(await db.execute(sql`select distinct substring(email from 6 for 2)::int as i from users where email like ${"demo-%@" + DEMO_EMAIL_DOMAIN} order by 1`));
+  return rows.map((r) => Number(r.i));
+}
+
+async function writeDemoSchool(db: Db, schoolIndex: number, opts: { perSchool?: number; seed?: number; nowYear?: number }): Promise<number> {
   const school = DEMO_SCHOOLS[schoolIndex];
   if (!school) throw new Error(`demo cohort: no school ${schoolIndex}`);
   const schoolId = (await resolveDemoSchools(db))[schoolIndex];

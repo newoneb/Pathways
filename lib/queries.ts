@@ -294,26 +294,21 @@ export async function sitemapEntries(db: Db): Promise<string[]> {
     .from(t.schoolStatsAgg)
     .innerJoin(t.schools, eq(t.schools.id, t.schoolStatsAgg.schoolId))
     .where(sql`${t.schoolStatsAgg.nVerified} >= 5`);
-  // Class pages: school × graduating class with five or more verified people (from the anonymous snapshot).
-  const { loadCohort } = await import("./cohort");
-  const cohort = await loadCohort(db);
-  const classCounts = new Map<string, number>();
-  for (const p of cohort.people) if (p.verified && p.schoolId !== null) classCounts.set(`${p.schoolId}|${p.gradYear}`, (classCounts.get(`${p.schoolId}|${p.gradYear}`) ?? 0) + 1);
-  const classPages = [...classCounts].filter(([, n]) => n >= 5).map(([k]) => k.split("|").map(Number)).flatMap(([sid, y]) => {
-    const s = cohort.schools.get(sid);
-    return s ? [`/schools/${s.slug}/${y}`] : [];
-  });
-  // Plan B report pages (D-063): school × goal with five or more verified people who tried and got no offer.
-  const missed = new Map<string, number>();
-  for (const p of cohort.people) {
-    if (!p.verified || p.schoolId === null) continue;
-    for (const tid of new Set(p.facts.attempts.filter((a) => a.outcome === "no_offer").map((a) => a.trackId))) missed.set(`${p.schoolId}|${tid}`, (missed.get(`${p.schoolId}|${tid}`) ?? 0) + 1);
-  }
-  const reportPages = [...missed].filter(([, n]) => n >= 5).flatMap(([k]) => {
-    const [sid, tid] = k.split("|").map(Number);
-    const s = cohort.schools.get(sid), tr = cohort.tracks.get(tid);
-    return s && tr ? [`/reports/${s.slug}/${tr.slug}`] : [];
-  });
+  // Class pages (school × graduating class) and Plan B report pages (school × goal, D-063) with five or more
+  // verified people, from keys recompute stored with the snapshot (D-075): the sitemap is fetched by every
+  // crawler, and loading the whole cohort for it moved the full snapshot out of the database each time.
+  const { cohortPages, loadCohort, snapshotPages } = await import("./cohort");
+  const pages = (await snapshotPages(db)) ?? cohortPages((await loadCohort(db)).people);
+  const split = (keys: string[]) => keys.map((k) => k.split("|").map(Number) as [number, number]);
+  const classKeys = split(pages.classes);
+  const reportKeys = split(pages.reports);
+  const pageSchoolIds = [...new Set([...classKeys, ...reportKeys].map(([sid]) => sid))];
+  const pageSchools = new Map(
+    (pageSchoolIds.length ? await db.select({ id: t.schools.id, slug: t.schools.slug }).from(t.schools).where(inArray(t.schools.id, pageSchoolIds)) : []).map((s) => [s.id, s.slug]),
+  );
+  const trackSlugs = new Map((await db.select({ id: t.tracks.id, slug: t.tracks.slug }).from(t.tracks)).map((x) => [x.id, x.slug]));
+  const classPages = classKeys.flatMap(([sid, y]) => (pageSchools.has(sid) ? [`/schools/${pageSchools.get(sid)}/${y}`] : []));
+  const reportPages = reportKeys.flatMap(([sid, tid]) => (pageSchools.has(sid) && trackSlugs.has(tid) ? [`/reports/${pageSchools.get(sid)}/${trackSlugs.get(tid)}`] : []));
   return [
     "/",
     "/careers",

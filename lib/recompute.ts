@@ -1,16 +1,17 @@
 // Aggregate recompute (spec §13 "Derived", F1/F2/F3/F4/F7). The ONLY writer of the *_agg tables.
 // Reads raw submissions, applies the small-org roll-up (§14.5) and verification weights, and writes
 // counts that lib/privacy.ts later suppresses, bands and rounds for display.
-import { and, eq, sql } from "drizzle-orm";
+// The hourly job calls recomputeIfChanged, which skips the whole run when nothing it reads has changed (D-075).
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import * as t from "../db/schema";
-import type { Db } from "./db";
-import { forgetSettings, showDemoData } from "./settings";
+import { type Db, rowsOf } from "./db";
+import { forgetSettings, setSetting, showDemoData } from "./settings";
 import { groupNode, joinPath, nodeLevel, orgNode, roleNode, typeNode } from "./nodes";
 import { SMALL_ORG_MIN } from "./privacy";
 import { median, normalize0to100, shannonEntropy } from "./scoring";
 import { COMP_BANDS, HOURS_BANDS } from "./taxonomy";
-import { buildStageFacts, writeStageFacts } from "./board";
-import { buildCohortRows, countsAsVerified, writeCohortSnapshot } from "./cohort";
+import { buildStageFacts, forgetBoard, writeStageFacts } from "./board";
+import { buildCohortRows, countsAsVerified, writeCohortSnapshot, type CohortPreload } from "./cohort";
 
 export const OPTIONALITY_MIN_N = 20; // §17.3: normalize over nodes with n >= 20
 const MAX_PATH_NODES = 5; // 4 hops (§F4)
@@ -33,18 +34,95 @@ function medianBand(values: string[], order: readonly string[]): string | null {
 
 export type RecomputeStats = Record<string, number>;
 
-export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?: Date } = {}): Promise<RecomputeStats> {
+// ---- Skipping runs that would change nothing (D-075) ----------------------------------------------
+// Bump when recompute's output changes for the same inputs, so the next hourly run rebuilds everything.
+const RECOMPUTE_VERSION = "1";
+export const INPUTS_DONE = "recompute_inputs"; // site_settings: fingerprint the last finished run was built from
+export const INPUTS_TRIED = "recompute_tried"; // site_settings: fingerprint of the last run that started
+// A run that started and never finished is tried again after 3 hours, then 6, 12 and at most daily, so one
+// that keeps hitting the server's time limit doesn't read everything every hour.
+const RETRY_AFTER_MS = 3 * 60 * 60 * 1000;
+const RETRY_MAX_MS = 24 * 60 * 60 * 1000;
+const parseTried = (value: string | undefined) => {
+  if (!value) return null;
+  const at = value.lastIndexOf("#");
+  return at < 0 ? { fingerprint: value, attempts: 1 } : { fingerprint: value.slice(0, at), attempts: Number(value.slice(at + 1)) || 1 };
+};
+
+/**
+ * A digest of everything recompute reads: per table, a row count and a sum of row hashes, worked out inside
+ * the database so one short row comes back instead of the tables. Any insert, edit or delete changes it.
+ * Only the columns recompute uses from users, roles, orgs and schools, so logins, reminder emails and new
+ * employers from the opening watcher don't trigger a rebuild. Includes the demo switch and the deploy.
+ */
+export async function inputFingerprint(db: Db, synthetic: boolean): Promise<string> {
+  const sources: SQL[] = [
+    sql`select * from profiles`,
+    sql`select id, email_type, verified_at from users`,
+    sql`select * from positions`,
+    sql`select * from attempts`,
+    sql`select * from offers`,
+    sql`select * from intentions`,
+    sql`select * from checkins`,
+    sql`select * from applications`,
+    sql`select * from application_events`,
+    sql`select * from conversations`,
+    sql`select * from club_members`,
+    sql`select * from moderation_flags`,
+    sql`select id, family, seniority_level from roles`,
+    sql`select id, type from orgs where id in (select org_id from positions union select org_id from offers union select org_id from applications)`,
+    sql`select id, tier_cluster from schools where id in (select school_id from profiles)`,
+  ];
+  const digest = (src: SQL) => sql`(select count(*)::text || ':' || coalesce(sum(hashtextextended(x::text, 0)), 0)::text from (${src}) x)`;
+  const [row] = rowsOf<{ fp: string }>(await db.execute(sql`select concat_ws('/', ${sql.join(sources.map(digest), sql`, `)}) as fp`));
+  return [RECOMPUTE_VERSION, process.env.EXITS_BUILD ?? "", synthetic ? "demo" : "real", row.fp].join("|");
+}
+
+/**
+ * The hourly entry point: rebuilds only when the inputs changed since the last finished run. Without this,
+ * every hour downloaded every profile, position and application and rewrote every aggregate, and each
+ * server instance then reloaded the whole cohort, even when nothing had changed.
+ */
+export async function recomputeIfChanged(db: Db, opts: { includeSynthetic?: boolean; now?: Date } = {}): Promise<RecomputeStats> {
+  const synthetic = opts.includeSynthetic ?? (await showDemoData(db));
+  const fingerprint = await inputFingerprint(db, synthetic);
+  const state = new Map((await db.select().from(t.siteSettings).where(inArray(t.siteSettings.key, [INPUTS_DONE, INPUTS_TRIED]))).map((r) => [r.key, r]));
+  if (state.get(INPUTS_DONE)?.value === fingerprint) return { skipped: 1 };
+  // The same inputs started recently and never finished (say, cut off by the server's time limit): retrying
+  // every hour would only read everything again, so wait a few hours. Admin and demo actions don't wait.
+  const row = state.get(INPUTS_TRIED);
+  const tried = parseTried(row?.value);
+  const now = opts.now ?? new Date();
+  const wait = Math.min(RETRY_MAX_MS, RETRY_AFTER_MS * 2 ** ((tried?.attempts ?? 1) - 1));
+  if (row && tried?.fingerprint === fingerprint && now.getTime() - row.updatedAt.getTime() < wait) return { skipped: 1, waitingForRetry: 1, attempts: tried.attempts };
+  return recompute(db, { ...opts, includeSynthetic: synthetic, fingerprint });
+}
+
+export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?: Date; fingerprint?: string } = {}): Promise<RecomputeStats> {
   // Made-up people count while demo mode is on (D-074); always in development and tests.
   const synthetic = opts.includeSynthetic ?? (await showDemoData(db));
   const now = opts.now ?? new Date();
+  const fingerprint = opts.fingerprint ?? (await inputFingerprint(db, synthetic));
+  const [triedRow] = await db.select({ value: t.siteSettings.value }).from(t.siteSettings).where(eq(t.siteSettings.key, INPUTS_TRIED));
+  const before = parseTried(triedRow?.value);
+  await setSetting(db, INPUTS_TRIED, `${fingerprint}#${before?.fingerprint === fingerprint ? before.attempts + 1 : 1}`);
   const [run] = await db.insert(t.recomputeRuns).values({ startedAt: now }).returning({ id: t.recomputeRuns.id });
 
   // ---- Load raw data ------------------------------------------------------------------------
+  // Only rows that can count leave the database: approved profiles, and made-up ones only while demo data
+  // is shown (D-075; filtering after download moved every demo row out of the database each hour).
+  const countable = and(eq(t.profiles.reviewStatus, "approved"), synthetic ? undefined : eq(t.profiles.isSynthetic, false));
+  const countableIds = sql`(select ${t.profiles.id} from ${t.profiles} where ${countable})`;
   const profiles = (
     await db
-      .select({ id: t.profiles.id, userId: t.profiles.userId, schoolId: t.profiles.schoolId, gpaBand: t.profiles.gpaBand, isSynthetic: t.profiles.isSynthetic, verifiedAt: t.profiles.verifiedAt, emailType: t.users.emailType, provenance: t.profiles.provenance, reviewStatus: t.profiles.reviewStatus })
+      .select({
+        id: t.profiles.id, userId: t.profiles.userId, schoolId: t.profiles.schoolId, gpaBand: t.profiles.gpaBand, isSynthetic: t.profiles.isSynthetic, verifiedAt: t.profiles.verifiedAt,
+        emailType: t.users.emailType, provenance: t.profiles.provenance, reviewStatus: t.profiles.reviewStatus,
+        gradYear: t.profiles.gradYear, degreeLevel: t.profiles.degreeLevel, majorCip2: t.profiles.majorCip2, interests: t.profiles.interests, referral: t.profiles.referral,
+      })
       .from(t.profiles)
       .innerJoin(t.users, eq(t.users.id, t.profiles.userId))
+      .where(countable)
   ).filter((p) => (synthetic || !p.isSynthetic) && p.reviewStatus === "approved"); // pending/rejected rows never count (D-044)
   const flagged = new Set(
     (await db.select({ id: t.moderationFlags.targetId }).from(t.moderationFlags).where(and(eq(t.moderationFlags.targetType, "profile"), eq(t.moderationFlags.status, "open")))).map((r) => Number(r.id)),
@@ -57,16 +135,24 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     await db
       .select({
         id: t.positions.id, profileId: t.positions.profileId, orgId: t.positions.orgId, groupId: t.positions.orgGroupId,
-        startYear: t.positions.startYear, compBand: t.positions.compBand, satisfaction: t.positions.satisfaction, hoursBand: t.positions.hoursBand,
-        family: t.roles.family, orgType: t.orgs.type,
+        startYear: t.positions.startYear, endYear: t.positions.endYear, compBand: t.positions.compBand, satisfaction: t.positions.satisfaction, hoursBand: t.positions.hoursBand,
+        cityId: t.positions.cityId, family: t.roles.family, seniority: t.roles.seniorityLevel, orgType: t.orgs.type,
       })
       .from(t.positions)
       .innerJoin(t.roles, eq(t.roles.id, t.positions.roleId))
       .innerJoin(t.orgs, eq(t.orgs.id, t.positions.orgId))
+      .where(sql`${t.positions.profileId} in ${countableIds}`)
   ).filter((p) => profileById.has(p.profileId));
-  const schoolTier = new Map((await db.select({ id: t.schools.id, tier: t.schools.tierCluster }).from(t.schools)).map((s) => [s.id, s.tier ?? 4]));
+  const schoolIds = [...new Set(included.map((p) => p.schoolId).filter((x): x is number => x !== null))];
+  const schoolTier = new Map<number, number>();
+  for (let i = 0; i < schoolIds.length; i += 1000) {
+    for (const s of await db.select({ id: t.schools.id, tier: t.schools.tierCluster }).from(t.schools).where(inArray(t.schools.id, schoolIds.slice(i, i + 1000)))) schoolTier.set(s.id, s.tier ?? 4);
+  }
   const attempts = (
-    await db.select({ profileId: t.attempts.profileId, trackId: t.attempts.trackId, outcome: t.attempts.outcome, nextPositionId: t.attempts.nextPositionId }).from(t.attempts)
+    await db
+      .select({ profileId: t.attempts.profileId, trackId: t.attempts.trackId, cycleYear: t.attempts.cycleYear, stageReached: t.attempts.stageReached, outcome: t.attempts.outcome, nextPositionId: t.attempts.nextPositionId })
+      .from(t.attempts)
+      .where(sql`${t.attempts.profileId} in ${countableIds}`)
   ).filter((a) => profileById.has(a.profileId));
 
   // ---- §14.5 small-org roll-up: orgs and groups need 15+ distinct verified profiles ------------
@@ -229,11 +315,20 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     return { schoolId, trackId, n: a.all.size, nVerified: a.verified.size };
   });
 
-  const cohortRows = await buildCohortRows(db, included.map((p) => ({ id: p.id, userId: p.userId, verified: verified.get(p.id) ?? false })));
+  // The snapshot reuses the profiles, positions and attempts read above instead of reading them again.
+  const preload: CohortPreload = {
+    profiles: included.map((p) => ({ id: p.id, schoolId: p.schoolId, gradYear: p.gradYear, degreeLevel: p.degreeLevel, majorCip2: p.majorCip2, gpaBand: p.gpaBand, interests: p.interests, provenance: p.provenance, referral: p.referral })),
+    positions: positions.map((p) => ({
+      id: p.id, profileId: p.profileId, orgId: p.orgId, groupId: p.groupId, start: p.startYear, end: p.endYear, comp: p.compBand, hours: p.hoursBand,
+      sat: p.satisfaction, cityId: p.cityId, family: p.family, seniority: p.seniority, orgType: p.orgType,
+    })),
+    attempts,
+  };
+  const cohortRows = await buildCohortRows(db, included.map((p) => ({ id: p.id, userId: p.userId, verified: verified.get(p.id) ?? false })), preload);
 
   const stageRows = await buildStageFacts(db, { includeSynthetic: synthetic });
   await db.transaction(async (tx) => {
-    await writeCohortSnapshot(tx, cohortRows);
+    await writeCohortSnapshot(tx, cohortRows, run.id);
     await writeStageFacts(tx, stageRows);
     for (const table of [t.transitionsAgg, t.pathCountsAgg, t.trackOutcomesAgg, t.nodeStatsAgg, t.schoolStatsAgg, t.schoolTrackAgg]) {
       await tx.delete(table);
@@ -261,7 +356,9 @@ export async function recompute(db: Db, opts: { includeSynthetic?: boolean; now?
     demo: synthetic ? 1 : 0,
   };
   await db.update(t.recomputeRuns).set({ finishedAt: new Date(), stats }).where(eq(t.recomputeRuns.id, run.id));
+  await setSetting(db, INPUTS_DONE, fingerprint);
   forgetSettings();
+  forgetBoard();
   return stats;
 }
 

@@ -1,9 +1,10 @@
 "use client";
 // Admin controls for the demo cohort (D-074). Loading runs one school per request with a progress line;
-// showing or hiding rebuilds the numbers; deleting removes every made-up person in batches.
+// showing or hiding rebuilds the numbers; deleting removes every made-up person in batches. A load that
+// stopped early can be finished: each school loads whole or not at all, and finishing skips loaded ones (D-075).
 import { useState } from "react";
 
-type Status = { people: number; mode: boolean; inNumbers: boolean; schools: number };
+type Status = { people: number; mode: boolean; inNumbers: boolean; schools: number; schoolsAvailable: number; schoolsLoaded: number };
 const SIZES = [
   { per: 100, note: "5,000 people" },
   { per: 200, note: "10,000 people (suggested)" },
@@ -34,16 +35,23 @@ export function DemoPanel({ initial }: { initial: Status }) {
       setBusy(null);
     }
   };
-  const load = () =>
+  // onlyMissing: finish a load that stopped early. Each school is tried twice before the load stops.
+  const load = (onlyMissing: boolean) =>
     run("Loading", async () => {
       let step: number | null = 0;
       while (step !== null) {
         setBusy(`Loading school ${step + 1} of ${status.schools}…`);
-        step = (await call({ action: "load", step, perSchool: per })).next;
+        const body: Record<string, unknown> = { action: "load", step, perSchool: per, onlyMissing };
+        const at: number = step;
+        const res: { next: number | null } = await call(body).catch(() => call(body)).catch((e: Error) => {
+          throw new Error(`Stopped at school ${at + 1} of ${status.schools}. ${e.message} Use "Finish loading" to carry on from there.`);
+        });
+        step = res.next;
       }
       setBusy("Rebuilding the numbers with demo data…");
       await call({ action: "show" });
     });
+  const partial = status.people > 0 && status.schoolsLoaded < status.schoolsAvailable;
   const remove = () =>
     run("Deleting", async () => {
       let left = Infinity;
@@ -65,6 +73,11 @@ export function DemoPanel({ initial }: { initial: Status }) {
       <dl className="grid max-w-xl grid-cols-2 gap-y-1">
         <dt className="text-ink-2">Made-up people loaded</dt>
         <dd className="tabular" data-testid="demo-count">{status.people.toLocaleString()}</dd>
+        <dt className="text-ink-2">Universities loaded</dt>
+        <dd className="tabular" data-testid="demo-schools">
+          {status.schoolsLoaded} of {status.schoolsAvailable}
+          {status.schoolsAvailable < status.schools ? ` (${status.schools - status.schoolsAvailable} not in this database's school list)` : ""}
+        </dd>
         <dt className="text-ink-2">In the public numbers</dt>
         <dd data-testid="demo-in-numbers">{status.inNumbers ? "Yes, with the demo band on every page" : "No"}</dd>
       </dl>
@@ -83,11 +96,16 @@ export function DemoPanel({ initial }: { initial: Status }) {
       ) : null}
       <div className="flex flex-wrap gap-3">
         {status.people === 0 ? (
-          <button className="btn" disabled={Boolean(busy)} onClick={load}>
+          <button className="btn" disabled={Boolean(busy)} onClick={() => load(false)}>
             Load demo data and show it
           </button>
         ) : (
           <>
+            {partial ? (
+              <button className="btn" disabled={Boolean(busy)} onClick={() => load(true)}>
+                Finish loading ({status.schoolsAvailable - status.schoolsLoaded} universities left)
+              </button>
+            ) : null}
             <button className="btn" disabled={Boolean(busy)} onClick={() => run("Updating", async () => void (await call({ action: status.inNumbers ? "hide" : "show" })))}>
               {status.inNumbers ? "Take demo data out of the numbers" : "Put demo data in the numbers"}
             </button>

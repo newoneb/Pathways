@@ -71,6 +71,13 @@
       "when": 1796931891979,
       "tag": "0009_site_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797007096534,
+      "tag": "0010_cohort_snapshots",
+      "breakpoints": true
     }
   ]
 }

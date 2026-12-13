@@ -547,6 +547,21 @@ export const cohortFacts = pgTable("cohort_facts", {
   facts: jsonb("facts").$type<Record<string, unknown>>().notNull(),
 });
 
+/**
+ * The same anonymous snapshot as one compressed blob (D-075): the cohort rows as Brotli-compressed JSON in
+ * base64, written by recompute and read whole by loadCohort. About a fifteenth of the bytes of cohort_facts,
+ * so each server instance that loads the cohort moves far less data out of the database. Text rather than
+ * bytea because Postgres sends bytea as hex (twice the size) and base64 is a third larger. One row, the
+ * latest run's; cohort_facts is emptied once this is written and is read only as a fallback.
+ */
+export const cohortSnapshots = pgTable("cohort_snapshots", {
+  runId: integer("run_id").primaryKey(),
+  people: integer("people").notNull(),
+  data: text("data").notNull(), // base64 of Brotli-compressed JSON (lib/cohort.ts encodeCohort)
+  pages: jsonb("pages").$type<{ classes: string[]; reports: string[] }>().notNull(), // sitemap page keys (lib/cohort.ts cohortPages)
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
 // ---------- Live recruiting board, alerts and clubs (D-056 to D-058) ----------
 
 /** A firm's program for one recruiting cycle, as posted by the firm (entered by an admin). Public facts. */

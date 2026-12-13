@@ -12,7 +12,7 @@
 // sites (most big banks) have no public feed, so those firms rely on the community list and on admin entries.
 import { and, eq, inArray, isNull, like, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import * as t from "../db/schema";
-import { currentCycle } from "./board";
+import { currentCycle, forgetBoard } from "./board";
 import type { Db } from "./db";
 import type { Fetcher } from "./official";
 import { orgTypeFromName } from "./roles";
@@ -151,6 +151,7 @@ export async function savePostings(db: Db, prefix: string, items: Incoming[], no
     .set({ status: "closed", updatedAt: now })
     .where(and(like(t.postings.externalId, `${prefix}%`), ne(t.postings.status, "closed"), or(isNull(t.postings.lastSeenAt), lt(t.postings.lastSeenAt, now))))
     .returning({ id: t.postings.id });
+  forgetBoard();
   return { added: inserts.length, closed: closed.length, reopened };
 }
 
